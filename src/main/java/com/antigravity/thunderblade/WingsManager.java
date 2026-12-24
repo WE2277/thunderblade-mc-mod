@@ -135,8 +135,7 @@ public final class WingsManager {
                 behind.x, behind.y, behind.z, dir.x, dir.y, dir.z,
                 5.8f, 14, COL_JADE, RNG.nextLong()
         ));
-        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, SoundCategory.PLAYERS, 1.3f, 1.28f);
-        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 0.9f, 1.55f);
+        world.playSound(null, pos.x, pos.y, pos.z, ThunderSounds.WINGS_FLAP, SoundCategory.PLAYERS, 1.35f, 1.0f);
     }
 
     private static void triggerSonicBoomEffects(ServerWorld world, Vec3d pos, Vec3d dir) {
@@ -144,11 +143,9 @@ public final class WingsManager {
         ThunderVfxPayload.broadcast(world, behind, new ThunderVfxPayload(
                 ThunderVfxPayload.TYPE_SONIC_RING,
                 behind.x, behind.y, behind.z, dir.x, dir.y, dir.z,
-                8.2f, 16, RNG.nextBoolean() ? COL_JADE : COL_GOLD, RNG.nextLong()
+                8.4f, 16, RNG.nextBoolean() ? COL_JADE : COL_GOLD, RNG.nextLong()
         ));
-        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.75f, 1.40f);
-        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.55f, 1.30f);
-        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.9f, 1.40f);
+        world.playSound(null, pos.x, pos.y, pos.z, ThunderSounds.SONIC_BOOM, SoundCategory.PLAYERS, 1.85f, 0.96f + RNG.nextFloat() * 0.08f);
         world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, behind.x, behind.y, behind.z, 22, 1.4, 1.2, 1.4, 0.25);
     }
 
@@ -299,10 +296,7 @@ public final class WingsManager {
     }
 
     private static void playDrillImpactSound(ServerWorld world, Vec3d pos, boolean heavy) {
-        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.BLOCK_STONE_BREAK, SoundCategory.PLAYERS, 1.3f, 0.72f);
-        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, heavy ? 1.15f : 0.65f, 1.1f);
-        if (heavy) {
-            world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 1.1f, 1.35f);
-        }
+        world.playSound(null, pos.x, pos.y, pos.z, ThunderSounds.DRILL_SHATTER, SoundCategory.PLAYERS,
+                heavy ? 1.55f : 1.05f, 0.90f + RNG.nextFloat() * 0.20f);
     }
 }

@@ -87,8 +87,7 @@ public class WindThunderWingsItem extends Item implements Equipment {
                         7.2f, 16, COL_GOLD, RNG.nextLong()
                 ));
                 ThunderVfxPayload.sendShake(serverWorld, pos, 0.35f, 10.0f, 36.0);
-                serverWorld.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.6f, 1.45f);
-                serverWorld.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.4f, 1.35f);
+                serverWorld.playSound(null, pos.x, pos.y, pos.z, ThunderSounds.SONIC_BOOM, SoundCategory.PLAYERS, 1.8f, 1.0f);
                 user.getItemCooldownManager().set(this, 20);
             }
             return TypedActionResult.success(held, world.isClient());
@@ -104,8 +103,7 @@ public class WindThunderWingsItem extends Item implements Equipment {
                     8.5f, 16, COL_JADE, RNG.nextLong()
             ));
             ThunderVfxPayload.sendShake(serverWorld, pos, 0.42f, 10.0f, 28.0);
-            serverWorld.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, SoundCategory.PLAYERS, 1.5f, 1.3f);
-            serverWorld.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 1.0f, 1.55f);
+            serverWorld.playSound(null, pos.x, pos.y, pos.z, ThunderSounds.WINGS_FLAP, SoundCategory.PLAYERS, 1.45f, 1.0f);
             if (user instanceof ServerPlayerEntity sp) {
                 sp.sendMessage(Text.translatable("message.thunderblade.wings_equip").formatted(Formatting.AQUA, Formatting.BOLD), true);
             }

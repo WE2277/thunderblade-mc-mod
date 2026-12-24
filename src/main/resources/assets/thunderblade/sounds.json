@@ -1,0 +1,34 @@
+{
+  "sword_slash": {
+    "subtitle": "subtitle.thunderblade.sword_slash",
+    "sounds": ["thunderblade:sword_slash"]
+  },
+  "flashstep_dash": {
+    "subtitle": "subtitle.thunderblade.flashstep_dash",
+    "sounds": ["thunderblade:flashstep_dash"]
+  },
+  "domain_expand": {
+    "subtitle": "subtitle.thunderblade.domain_expand",
+    "sounds": ["thunderblade:domain_expand"]
+  },
+  "orbital_charge": {
+    "subtitle": "subtitle.thunderblade.orbital_charge",
+    "sounds": ["thunderblade:orbital_charge"]
+  },
+  "orbital_nuke": {
+    "subtitle": "subtitle.thunderblade.orbital_nuke",
+    "sounds": ["thunderblade:orbital_nuke"]
+  },
+  "wings_flap": {
+    "subtitle": "subtitle.thunderblade.wings_flap",
+    "sounds": ["thunderblade:wings_flap"]
+  },
+  "sonic_boom": {
+    "subtitle": "subtitle.thunderblade.sonic_boom",
+    "sounds": ["thunderblade:sonic_boom"]
+  },
+  "drill_shatter": {
+    "subtitle": "subtitle.thunderblade.drill_shatter",
+    "sounds": ["thunderblade:drill_shatter"]
+  }
+}

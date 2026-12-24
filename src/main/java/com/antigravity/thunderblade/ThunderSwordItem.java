@@ -100,9 +100,7 @@ public class ThunderSwordItem extends SwordItem {
             ThunderEffects.spawnLightning(serverWorld, target.getX(), target.getY(), target.getZ(), attacker);
             serverWorld.spawnParticles(ParticleTypes.FLASH, target.getX(), target.getY() + 1.0, target.getZ(), 1, 0, 0, 0, 0);
             serverWorld.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.9f, 1.85f);
-            serverWorld.playSound(null, target.getX(), target.getY(), target.getZ(),
-                    SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 0.95f, 1.35f);
+                    ThunderSounds.SWORD_SLASH, SoundCategory.PLAYERS, 1.3f, 0.94f + RNG.nextFloat() * 0.14f);
 
             Set<Entity> hit = new HashSet<>();
             hit.add(attacker);
@@ -206,9 +204,7 @@ public class ThunderSwordItem extends SwordItem {
             mob.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 30, 0));
         }
 
-        world.playSound(null, start.x, start.y, start.z, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.2f, 1.9f);
-        world.playSound(null, start.x, start.y, start.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.1f, 1.55f);
-        world.playSound(null, endCenter.x, endCenter.y, endCenter.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 1.2f, 1.3f);
+        world.playSound(null, start.x, start.y, start.z, ThunderSounds.FLASHSTEP_DASH, SoundCategory.PLAYERS, 1.55f, 1.0f);
 
         user.teleport(world, dest.x, dest.y + 0.15, dest.z, Set.of(), user.getYaw(), user.getPitch());
         user.setVelocity(look.multiply(0.45).add(0, 0.15, 0));
@@ -245,8 +241,8 @@ public class ThunderSwordItem extends SwordItem {
         ThunderScheduler.schedule(5, () -> {
             grantBriefStormShield(user, 35);
             ThunderVfxPayload.sendShake(world, blastSpot, 0.65f, 8.0f, 36.0);
-            world.playSound(null, blastSpot.x, blastSpot.y, blastSpot.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.7f, 1.15f);
-            world.playSound(null, blastSpot.x, blastSpot.y, blastSpot.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 1.3f, 0.95f);
+            world.playSound(null, blastSpot.x, blastSpot.y, blastSpot.z, ThunderSounds.SONIC_BOOM, SoundCategory.PLAYERS, 1.55f, 1.15f);
+            world.playSound(null, blastSpot.x, blastSpot.y, blastSpot.z, ThunderSounds.SWORD_SLASH, SoundCategory.PLAYERS, 1.4f, 0.85f);
 
             ThunderEffects.spawnLightning(world, blastSpot.x, blastSpot.y, blastSpot.z, user);
             ThunderEffects.launchFlyingDebris(world, blastSpot, 4, 12);
@@ -313,11 +309,9 @@ public class ThunderSwordItem extends SwordItem {
         user.setVelocity(0, 0.72, 0);
         user.velocityModified = true;
 
-        // Stage 1 (Tick 0): Charge vacuum + sound layers + launch the 72-block expanding 3D Domain Dome!
+        // Stage 1 (Tick 0): Charge vacuum + custom ancient bronze-bell sub-bass Domain Expand sound!
         ThunderVfxPayload.sendShake(world, center, 0.55f, -12.0f, 96.0);
-        world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, SoundCategory.PLAYERS, 2.4f, 0.85f);
-        world.playSound(null, cx, cy, cz, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 2.4f, 1.35f);
-        world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 1.8f, 0.9f);
+        world.playSound(null, cx, cy, cz, ThunderSounds.DOMAIN_EXPAND, SoundCategory.PLAYERS, 2.8f, 1.0f);
 
         ThunderVfxPayload.broadcast(world, center, new ThunderVfxPayload(
                 ThunderVfxPayload.TYPE_DOMAIN_DOME,
@@ -331,11 +325,10 @@ public class ThunderSwordItem extends SwordItem {
         ));
         world.spawnParticles(ParticleTypes.FLASH, cx, cy + 2.5, cz, 5, 1.8, 1.8, 1.8, 0.0);
 
-        // Stage 2 (Tick 8): Barrier snaps fully open — massive FOV expansion + 12 perimeter thunder strikes!
+        // Stage 2 (Tick 8): Barrier snaps fully open — massive FOV expansion + perimeter thunder strikes!
         ThunderScheduler.schedule(8, () -> {
             ThunderVfxPayload.sendShake(world, center, 0.92f, 20.0f, 110.0);
-            world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 2.6f, 0.72f);
-            world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 3.0f, 0.75f);
+            world.playSound(null, cx, cy, cz, ThunderSounds.SONIC_BOOM, SoundCategory.PLAYERS, 2.4f, 0.82f);
 
             ThunderVfxPayload.broadcast(world, center, new ThunderVfxPayload(
                     ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
@@ -363,9 +356,6 @@ public class ThunderSwordItem extends SwordItem {
     /**
      * SKILL 3 (Sneak+Right-Click inside Domain OR Jump+Right-Click anytime):
      * ☄️ 神罚 · 天基雷神陨星炮 (Orbital Thunder Extinction Cannon)
-     * Summons a 17-block rotating plasma sun 52 blocks in the sky, pulls in 10 giant lightning arcs,
-     * then fires a 96-block-tall 12-block-wide Extinction Beam that carves a 36-block-diameter meteor crater
-     * and deals 200 apocalyptic damage across a 44-block blast zone!
      */
     private void castOrbitalExtinctionCannon(ServerWorld world, PlayerEntity user, boolean domainOverdrive) {
         grantBriefStormShield(user, 100);
@@ -377,10 +367,8 @@ public class ThunderSwordItem extends SwordItem {
         final double tz = target.z;
         final Vec3d groundZero = new Vec3d(tx, ty, tz);
 
-        // Darken sky if not already storming
         world.setWeather(0, 260, true, true);
 
-        // Full-screen anime boss-tier Title card!
         sendFullScreenTitle(
                 world, groundZero, 110.0,
                 Text.literal(domainOverdrive ? "☄️ 领 域 终 结 · 神 罚 降 临 ☄️" : "☄️ 神 罚 降 临 ☄️")
@@ -392,46 +380,36 @@ public class ThunderSwordItem extends SwordItem {
             sp.sendMessage(Text.translatable("message.thunderblade.extinction").formatted(Formatting.RED, Formatting.BOLD), true);
         }
 
-        // === PHASE 1 (Tick 0 - 22, ~1.1s): SKY PLASMA SUN CHARGE (天基雷核蓄能) ===
+        // === PHASE 1 (Tick 0 - 22, ~1.1s): SKY PLASMA SUN CHARGE ===
         ThunderVfxPayload.sendShake(world, groundZero, 0.52f, -15.0f, 115.0);
-        world.playSound(null, tx, ty + 18.0, tz, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, SoundCategory.PLAYERS, 3.0f, 0.72f);
-        world.playSound(null, tx, ty + 18.0, tz, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.PLAYERS, 1.6f, 1.35f);
-        world.playSound(null, tx, ty, tz, SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.PLAYERS, 2.4f, 0.65f);
+        world.playSound(null, tx, ty + 14.0, tz, ThunderSounds.ORBITAL_CHARGE, SoundCategory.PLAYERS, 3.2f, 1.0f);
 
         float orbRadius = domainOverdrive ? 9.5f : 8.2f;
         ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
                 ThunderVfxPayload.TYPE_ORBITAL_METEOR_CHARGE,
                 tx, ty, tz,
-                0, 52.0, 0, // skyHeight = 52 blocks above ground zero!
+                0, 52.0, 0,
                 orbRadius, 24, COL_GOLD, RNG.nextLong()
         ));
 
-        // Mid-charge warning rumble at tick 12
         ThunderScheduler.schedule(12, () -> {
             ThunderVfxPayload.sendShake(world, groundZero, 0.65f, -10.0f, 115.0);
-            world.playSound(null, tx, ty + 10.0, tz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.8f, 1.25f);
             world.spawnParticles(ParticleTypes.FLASH, tx, ty + 48.0, tz, 4, 3.0, 3.0, 3.0, 0.0);
         });
 
         // === PHASE 2 (Tick 23): APOCALYPTIC EXTINCTION IMPACT! ===
-        final int craterRadius = domainOverdrive ? 20 : 18; // 36 to 40 blocks diameter crater!
+        final int craterRadius = domainOverdrive ? 20 : 18;
         final int craterDepth = domainOverdrive ? 14 : 12;
         final float nukeVfxRadius = domainOverdrive ? 48.0f : 44.0f;
 
         ThunderScheduler.schedule(23, () -> {
             grantBriefStormShield(user, 90);
 
-            // MAXIMUM CAMERA SHAKE + EXPLOSIVE FOV BLAST!
             ThunderVfxPayload.sendShake(world, groundZero, 1.0f, 26.0f, 130.0);
 
-            // 5-Layer Apocalyptic Sound Design!
-            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 2.6f, 0.65f);
-            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.PLAYERS, 2.2f, 0.75f);
-            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 3.2f, 0.55f);
-            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 3.2f, 0.55f);
-            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 3.6f, 0.62f);
+            // Custom Synthesized Apocalyptic Sub-Bass Orbital Nuke Drop!
+            world.playSound(null, tx, ty, tz, ThunderSounds.ORBITAL_NUKE, SoundCategory.PLAYERS, 3.8f, 1.0f);
 
-            // Colossal 96-block Extinction Beam + 3 nested 44-block 3D Nuke Shockwave Spheres!
             ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
                     ThunderVfxPayload.TYPE_NUKE_SPHERE_DETONATION,
                     tx, ty, tz, 0, 0, 0,
@@ -443,13 +421,9 @@ public class ThunderSwordItem extends SwordItem {
                     20.0f, 28, COL_GOLD, RNG.nextLong()
             ));
 
-            // Launch 34 real flying terrain boulders BEFORE carving so real grass/stone flies into the sky!
             ThunderEffects.launchFlyingDebris(world, groundZero, 12, 34);
-
-            // Fast, mobile-friendly, zero-item-lag 36-40 block diameter Meteor Crater!
             carveMeteorCrater(world, BlockPos.ofFloored(tx, ty, tz), craterRadius, craterDepth);
 
-            // Center + 6 perimeter real explosions for dramatic smoke, fire & knockback
             world.createExplosion(user, tx, ty + 1.0, tz, 5.2f, true, World.ExplosionSourceType.TNT);
             for (int i = 0; i < 6; i++) {
                 double a = (Math.PI * 2.0 * i) / 6.0;
@@ -458,7 +432,6 @@ public class ThunderSwordItem extends SwordItem {
                 world.createExplosion(user, ex, ty, ez, 4.2f, true, World.ExplosionSourceType.TNT);
             }
 
-            // 10 real sky LightningEntity bolts hammering the blast zone!
             for (int k = 0; k < 10; k++) {
                 double a = (Math.PI * 2.0 * k) / 10.0;
                 double dist = 2.0 + RNG.nextDouble() * (craterRadius * 0.85);
@@ -469,7 +442,6 @@ public class ThunderSwordItem extends SwordItem {
             world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, tx, ty + 3.0, tz, 8, 5.5, 3.0, 5.5, 0.0);
             world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, tx, ty + 5.0, tz, 180, 12.0, 8.0, 12.0, 0.45);
 
-            // Annihilate everything within 44 blocks with 200.0f apocalyptic lightning damage!
             double dmgR = domainOverdrive ? 48.0 : 44.0;
             Box blastBox = new Box(tx - dmgR, ty - 18.0, tz - dmgR, tx + dmgR, ty + 36.0, tz + dmgR);
             for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, blastBox, e -> e != user && e.isAlive())) {
@@ -486,10 +458,9 @@ public class ThunderSwordItem extends SwordItem {
             }
         });
 
-        // Secondary aftershock rumble & shockwave 12 ticks later!
         ThunderScheduler.schedule(35, () -> {
             ThunderVfxPayload.sendShake(world, groundZero, 0.68f, 10.0f, 115.0);
-            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 3.0f, 0.58f);
+            world.playSound(null, tx, ty, tz, ThunderSounds.SONIC_BOOM, SoundCategory.PLAYERS, 2.8f, 0.68f);
             ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
                     ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
                     tx, ty + 0.4, tz, 0, 0, 0,

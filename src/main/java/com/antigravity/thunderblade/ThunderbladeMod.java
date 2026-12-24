@@ -47,6 +47,7 @@ public class ThunderbladeMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ThunderSounds.init();
         PayloadTypeRegistry.playS2C().register(ThunderVfxPayload.ID, ThunderVfxPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(WingsControlPayload.ID, WingsControlPayload.CODEC);
         WingsManager.init();
@@ -58,6 +59,6 @@ public class ThunderbladeMod implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(ThunderScheduler::tick);
         ServerTickEvents.END_SERVER_TICK.register(DomainManager::tick);
         ServerTickEvents.END_SERVER_TICK.register(WingsManager::tick);
-        LOGGER.info("Thunderblade v6.0 (Domain Expansion + True Elytra Supersonic Wind-Thunder Wings) initialized!");
+        LOGGER.info("Thunderblade v10.0 (Custom OGG Anime SFX + Dual-Glow Left-Wind Right-Thunder Wings + Sword Domain Array) initialized!");
     }
 }
