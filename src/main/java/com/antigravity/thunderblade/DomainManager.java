@@ -139,7 +139,7 @@ public final class DomainManager {
                     if (inside && !owner.getAbilities().allowFlying) {
                         owner.getAbilities().allowFlying = true;
                         owner.sendAbilitiesUpdate();
-                    } else if (!inside && !d.hadAllowFlying && owner.getAbilities().allowFlying) {
+                    } else if (!inside && !d.hadAllowFlying && !WingsManager.isWearingWings(owner) && owner.getAbilities().allowFlying) {
                         owner.getAbilities().allowFlying = false;
                         owner.getAbilities().flying = false;
                         owner.sendAbilitiesUpdate();
@@ -209,7 +209,7 @@ public final class DomainManager {
     }
 
     private static void restoreOwnerAbilities(ServerPlayerEntity owner, ActiveDomain d) {
-        if (!owner.isCreative() && !owner.isSpectator() && !d.hadAllowFlying) {
+        if (!owner.isCreative() && !owner.isSpectator() && !d.hadAllowFlying && !WingsManager.isWearingWings(owner)) {
             owner.getAbilities().allowFlying = false;
             owner.getAbilities().flying = false;
             owner.sendAbilitiesUpdate();

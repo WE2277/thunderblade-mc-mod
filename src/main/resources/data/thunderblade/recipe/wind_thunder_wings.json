@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FLF",
+    "DED",
+    "F F"
+  ],
+  "key": {
+    "F": { "item": "minecraft:feather" },
+    "L": { "item": "minecraft:lightning_rod" },
+    "D": { "item": "minecraft:diamond" },
+    "E": { "item": "minecraft:ender_eye" }
+  },
+  "result": {
+    "id": "thunderblade:wind_thunder_wings",
+    "count": 1
+  }
+}

@@ -46,6 +46,7 @@ public final class ClientVfxRenderer {
     public static void tick() {
         clientTick++;
         CameraShakeManager.tick();
+        WindThunderWingsRenderer.tick();
         synchronized (EFFECTS) {
             Iterator<ActiveEffect> it = EFFECTS.iterator();
             while (it.hasNext()) {
@@ -59,6 +60,7 @@ public final class ClientVfxRenderer {
     }
 
     public static void clear() {
+        WindThunderWingsRenderer.clear();
         synchronized (EFFECTS) {
             EFFECTS.clear();
         }
@@ -94,6 +96,9 @@ public final class ClientVfxRenderer {
             double pz = MathHelper.lerp(tickDelta, player.prevZ, player.getZ());
             renderPassiveAura(vc, mat, cam, px, py, pz, time, player.getId());
         }
+
+        // 1.5. Render sculpted 3D Wind-Thunder Wings (风雷翅) & twin sky-ribbons on any wearing player!
+        WindThunderWingsRenderer.renderAllPlayers(vc, mat, cam, tickDelta, time);
 
         // 2. Render active 3D meshes
         List<ActiveEffect> snapshot;
@@ -144,6 +149,9 @@ public final class ClientVfxRenderer {
                 }
                 case ThunderVfxPayload.TYPE_NUKE_SPHERE_DETONATION -> {
                     render3DNukeSphereDetonation(vc, mat, cam, ef.p1.x, ef.p1.y, ef.p1.z, ef.radius, progress, time, ef.seed);
+                }
+                case ThunderVfxPayload.TYPE_SONIC_RING -> {
+                    WindThunderWingsRenderer.renderSonicBoomRing(vc, mat, cam, ef.p1, ef.p2, ef.radius, progress, r, g, b);
                 }
             }
         }

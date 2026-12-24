@@ -33,12 +33,28 @@ public class ThunderbladeMod implements ModInitializer {
             )
     );
 
+    public static final Item WIND_THUNDER_WINGS = Registry.register(
+            Registries.ITEM,
+            Identifier.of(MOD_ID, "wind_thunder_wings"),
+            new WindThunderWingsItem(
+                    new Item.Settings()
+                            .maxCount(1)
+                            .rarity(Rarity.EPIC)
+                            .fireproof()
+            )
+    );
+
     @Override
     public void onInitialize() {
         PayloadTypeRegistry.playS2C().register(ThunderVfxPayload.ID, ThunderVfxPayload.CODEC);
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> entries.add(THUNDER_SWORD));
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> {
+            entries.add(THUNDER_SWORD);
+            entries.add(WIND_THUNDER_WINGS);
+        });
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> entries.add(WIND_THUNDER_WINGS));
         ServerTickEvents.END_SERVER_TICK.register(ThunderScheduler::tick);
         ServerTickEvents.END_SERVER_TICK.register(DomainManager::tick);
-        LOGGER.info("Thunderblade v4.0 (Domain Expansion & Orbital Extinction) initialized!");
+        ServerTickEvents.END_SERVER_TICK.register(WingsManager::tick);
+        LOGGER.info("Thunderblade v5.0 (Domain Expansion + Orbital Extinction + Wind-Thunder Wings) initialized!");
     }
 }

@@ -31,6 +31,7 @@ public record ThunderVfxPayload(
     public static final byte TYPE_DOMAIN_DOME = 7;
     public static final byte TYPE_ORBITAL_METEOR_CHARGE = 8;
     public static final byte TYPE_NUKE_SPHERE_DETONATION = 9;
+    public static final byte TYPE_SONIC_RING = 10;
 
     public static final Id<ThunderVfxPayload> ID = new Id<>(Identifier.of(ThunderbladeMod.MOD_ID, "thunder_vfx"));
 

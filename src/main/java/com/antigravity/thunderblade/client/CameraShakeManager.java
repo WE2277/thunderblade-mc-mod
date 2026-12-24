@@ -6,6 +6,9 @@ public final class CameraShakeManager {
     private static float trauma = 0.0f;
     private static float fovOffset = 0.0f;
     private static float prevFovOffset = 0.0f;
+    private static float speedFov = 0.0f;
+    private static float prevSpeedFov = 0.0f;
+    private static float targetSpeedFov = 0.0f;
     private static float shakeSeed = 0.0f;
 
     private CameraShakeManager() {}
@@ -15,12 +18,21 @@ public final class CameraShakeManager {
         fovOffset = MathHelper.clamp(fovOffset + addFov, -16.0f, 26.0f);
     }
 
+    public static void setSpeedFovTarget(float target) {
+        targetSpeedFov = MathHelper.clamp(target, 0.0f, 20.0f);
+    }
+
     public static void tick() {
         prevFovOffset = fovOffset;
+        prevSpeedFov = speedFov;
         trauma = Math.max(0.0f, trauma - 0.055f);
         fovOffset *= 0.80f;
         if (Math.abs(fovOffset) < 0.05f) {
             fovOffset = 0.0f;
+        }
+        speedFov = MathHelper.lerp(0.22f, speedFov, targetSpeedFov);
+        if (Math.abs(speedFov) < 0.05f && targetSpeedFov == 0.0f) {
+            speedFov = 0.0f;
         }
         shakeSeed += 1.73f;
     }
@@ -48,6 +60,8 @@ public final class CameraShakeManager {
     }
 
     public static double getFovOffset(float tickDelta) {
-        return MathHelper.lerp(tickDelta, prevFovOffset, fovOffset);
+        double punch = MathHelper.lerp(tickDelta, prevFovOffset, fovOffset);
+        double speed = MathHelper.lerp(tickDelta, prevSpeedFov, speedFov);
+        return punch + speed;
     }
 }

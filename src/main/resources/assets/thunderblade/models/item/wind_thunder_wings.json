@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "thunderblade:item/wind_thunder_wings"
+  }
+}
