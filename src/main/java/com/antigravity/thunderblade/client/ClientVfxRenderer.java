@@ -20,10 +20,11 @@ import java.util.Random;
 
 /**
  * Pure GPU 3D additive volumetric renderer using RenderLayer.getLightning().
- * 100% compatible with Vanilla, Sodium, and Iris Shaders at 400+ FPS.
+ * v4.0 adds colossal 72-block Domain Expansion Dome, 16-block Orbital Plasma Sun,
+ * and 90-block Sky-to-Earth Extinction Nuke Beam & 44-block Shockwave Dome.
  */
 public final class ClientVfxRenderer {
-    private static final int MAX_ACTIVE_EFFECTS = 90;
+    private static final int MAX_ACTIVE_EFFECTS = 110;
     private static final List<ActiveEffect> EFFECTS = new ArrayList<>();
     private static long clientTick = 0;
 
@@ -81,12 +82,12 @@ public final class ClientVfxRenderer {
         matrices.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f mat = matrices.peek().getPositionMatrix();
 
-        // 1. Render smooth local 3D passive aura for any nearby player holding the Thunder Sword
+        // 1. Local GPU 3D passive aura for held Thunder Sword
         for (PlayerEntity player : client.world.getPlayers()) {
             boolean holding = player.getMainHandStack().isOf(ThunderbladeMod.THUNDER_SWORD)
                     || player.getOffHandStack().isOf(ThunderbladeMod.THUNDER_SWORD);
             if (!holding) continue;
-            if (player.getPos().squaredDistanceTo(cam) > 48 * 48) continue;
+            if (player.getPos().squaredDistanceTo(cam) > 64 * 64) continue;
 
             double px = MathHelper.lerp(tickDelta, player.prevX, player.getX());
             double py = MathHelper.lerp(tickDelta, player.prevY, player.getY());
@@ -94,7 +95,7 @@ public final class ClientVfxRenderer {
             renderPassiveAura(vc, mat, cam, px, py, pz, time, player.getId());
         }
 
-        // 2. Render all active 3D skill meshes
+        // 2. Render active 3D meshes
         List<ActiveEffect> snapshot;
         synchronized (EFFECTS) {
             if (EFFECTS.isEmpty()) {
@@ -120,12 +121,11 @@ public final class ClientVfxRenderer {
                     render3DCrescentSlash(vc, mat, ef.p1, ef.p2, ef.radius, progress, ef.seed, r, g, b);
                 }
                 case ThunderVfxPayload.TYPE_SHOCKWAVE_RING -> {
-                    float curR = MathHelper.lerp((float) Math.pow(progress, 0.55), 0.8f, ef.radius);
-                    float band = Math.max(0.25f, ef.radius * 0.16f * (1.0f - progress * 0.6f));
-                    renderFlatRing(vc, mat, ef.p1.x, ef.p1.y + 0.15, ef.p1.z, curR, band, 44, r, g, b, fade * 0.85f);
-                    renderFlatRing(vc, mat, ef.p1.x, ef.p1.y + 0.19, ef.p1.z, curR, band * 0.36f, 44, 0.95f, 0.99f, 1.0f, fade);
-                    // Vertical glowing energy wall lip
-                    renderVerticalRingWall(vc, mat, ef.p1.x, ef.p1.y + 0.1, ef.p1.z, curR, 1.1f * (1.0f - progress * 0.4f), 36, r, g, b, fade * 0.55f);
+                    float curR = MathHelper.lerp((float) Math.pow(progress, 0.52), 1.0f, ef.radius);
+                    float band = Math.max(0.3f, ef.radius * 0.14f * (1.0f - progress * 0.55f));
+                    renderFlatRing(vc, mat, ef.p1.x, ef.p1.y + 0.18, ef.p1.z, curR, band, 56, r, g, b, fade * 0.85f);
+                    renderFlatRing(vc, mat, ef.p1.x, ef.p1.y + 0.24, ef.p1.z, curR, band * 0.36f, 56, 0.96f, 0.99f, 1.0f, fade);
+                    renderVerticalRingWall(vc, mat, ef.p1.x, ef.p1.y + 0.1, ef.p1.z, curR, Math.min(6.0f, ef.radius * 0.22f) * (1.0f - progress * 0.35f), 44, r, g, b, fade * 0.55f);
                 }
                 case ThunderVfxPayload.TYPE_ORBITAL_BEAM -> {
                     render3DOrbitalBeam(vc, mat, cam, ef.p1.x, ef.p1.y, ef.p1.z, ef.p2.y, ef.radius, progress, time, ef.seed, r, g, b);
@@ -136,20 +136,249 @@ public final class ClientVfxRenderer {
                 case ThunderVfxPayload.TYPE_CROSS_SLASH_STORM -> {
                     render3DCrossSlashStorm(vc, mat, cam, ef.p1, ef.radius, progress, ef.seed, r, g, b);
                 }
+                case ThunderVfxPayload.TYPE_DOMAIN_DOME -> {
+                    render3DDomainExpansionDome(vc, mat, cam, ef.p1.x, ef.p1.y, ef.p1.z, ef.radius, progress, time, ef.seed);
+                }
+                case ThunderVfxPayload.TYPE_ORBITAL_METEOR_CHARGE -> {
+                    render3DOrbitalMeteorCharge(vc, mat, cam, ef.p1.x, ef.p1.y, ef.p1.z, ef.p2.y, ef.radius, progress, time, ef.seed);
+                }
+                case ThunderVfxPayload.TYPE_NUKE_SPHERE_DETONATION -> {
+                    render3DNukeSphereDetonation(vc, mat, cam, ef.p1.x, ef.p1.y, ef.p1.z, ef.radius, progress, time, ef.seed);
+                }
             }
         }
 
         matrices.pop();
     }
 
+    /**
+     * COLOSSAL 72-BLOCK (radius=36) DOMAIN EXPANSION BARRIER DOME!
+     * Sweeps outward like Jujutsu Kaisen Domain Expansion, enclosing the entire sky in a glowing
+     * violet-cyan energy hemisphere, 12 sky-piercing 55-block sanctuary pillars, a giant 36-block
+     * rotating ground hexagram, overhead celestial halo, and ceiling-crawling 3D lightning arcs!
+     */
+    private static void render3DDomainExpansionDome(VertexConsumer vc, Matrix4f mat, Vec3d cam,
+                                                    double cx, double cy, double cz, float maxRadius,
+                                                    float progress, float time, long seed) {
+        // Fast dramatic expansion over first 8% of duration (~1.2s), hold, graceful shatter on last 10%
+        float expand = MathHelper.clamp(progress / 0.08f, 0.0f, 1.0f);
+        float easeExpand = 1.0f - (float) Math.pow(1.0f - expand, 3.0);
+        float closeFade = progress > 0.90f ? (1.0f - (progress - 0.90f) / 0.10f) : 1.0f;
+        float alpha = MathHelper.clamp(easeExpand * closeFade, 0.0f, 1.0f);
+        float R = Math.max(1.5f, maxRadius * easeExpand);
+        float rot = time * 0.018f;
+
+        // 1. Translucent Glowing 3D Hemispherical Barrier Shell (18 longitude x 7 latitude bands)
+        int lonSteps = 20;
+        int latSteps = 7;
+        for (int lat = 0; lat < latSteps; lat++) {
+            double phi0 = (Math.PI * 0.52 * lat) / latSteps - 0.08;
+            double phi1 = (Math.PI * 0.52 * (lat + 1)) / latSteps - 0.08;
+            float y0 = (float) (cy + Math.sin(phi0) * R);
+            float y1 = (float) (cy + Math.sin(phi1) * R);
+            float r0 = (float) (Math.cos(phi0) * R);
+            float r1 = (float) (Math.cos(phi1) * R);
+
+            // Gradient from deep domain purple at horizon to electric cyan/indigo at zenith
+            float latFrac = (float) lat / latSteps;
+            float panelA = alpha * (0.14f + 0.07f * (float) Math.sin(time * 0.12 + lat));
+            float pr = MathHelper.lerp(latFrac, 0.42f, 0.08f);
+            float pg = MathHelper.lerp(latFrac, 0.10f, 0.72f);
+            float pb = 1.0f;
+
+            for (int lon = 0; lon < lonSteps; lon++) {
+                double a0 = rot * 0.3 + (Math.PI * 2.0 * lon) / lonSteps;
+                double a1 = rot * 0.3 + (Math.PI * 2.0 * (lon + 1)) / lonSteps;
+
+                Vec3d v00 = new Vec3d(cx + Math.cos(a0) * r0, y0, cz + Math.sin(a0) * r0);
+                Vec3d v10 = new Vec3d(cx + Math.cos(a1) * r0, y0, cz + Math.sin(a1) * r0);
+                Vec3d v11 = new Vec3d(cx + Math.cos(a1) * r1, y1, cz + Math.sin(a1) * r1);
+                Vec3d v01 = new Vec3d(cx + Math.cos(a0) * r1, y1, cz + Math.sin(a0) * r1);
+
+                addDoubleSidedQuad(vc, mat, v00, v10, v11, v01,
+                        pr, pg, pb, panelA,
+                        pr * 0.8f, Math.min(1f, pg + 0.12f), pb, panelA * 0.85f);
+
+                // Crisp glowing meridian & latitude energy lattice ribs
+                if (lat == 0 || lat == 2 || lat == 4 || lat == 6) {
+                    addBillboardSegment(vc, mat, cam, v00, v10, 0.22f, 0.12f, 0.88f, 1.0f, alpha * 0.52f);
+                }
+                if (lon % 2 == 0) {
+                    addBillboardSegment(vc, mat, cam, v00, v01, 0.20f, 0.65f, 0.24f, 1.0f, alpha * 0.48f);
+                }
+            }
+        }
+
+        // 2. Giant Rotating Ground Rune Matrix & 6-Pointed Star spanning the entire 72-block Domain!
+        double gy = cy + 0.22;
+        renderFlatRing(vc, mat, cx, gy, cz, R, 1.2f, 64, 0.1f, 0.90f, 1.0f, alpha * 0.85f);
+        renderFlatRing(vc, mat, cx, gy + 0.08, cz, R * 0.92f, 0.55f, 64, 1.0f, 0.86f, 0.25f, alpha * 0.88f);
+        renderFlatRing(vc, mat, cx, gy + 0.10, cz, R * 0.52f, 0.45f, 48, 0.68f, 0.22f, 1.0f, alpha * 0.72f);
+
+        for (int tri = 0; tri < 2; tri++) {
+            double base = rot + tri * (Math.PI / 3.0);
+            Vec3d[] v = new Vec3d[3];
+            for (int i = 0; i < 3; i++) {
+                double a = base + i * (Math.PI * 2.0 / 3.0);
+                v[i] = new Vec3d(cx + Math.cos(a) * R * 0.92, gy + 0.15, cz + Math.sin(a) * R * 0.92);
+            }
+            for (int i = 0; i < 3; i++) {
+                float lr = tri == 0 ? 1.0f : 0.08f;
+                float lg = tri == 0 ? 0.85f : 0.92f;
+                float lb = tri == 0 ? 0.25f : 1.0f;
+                addBillboardSegment(vc, mat, cam, v[i], v[(i + 1) % 3], 0.42f, lr, lg, lb, alpha * 0.82f);
+                addBillboardSegment(vc, mat, cam, v[i], v[(i + 1) % 3], 0.16f, 0.98f, 0.99f, 1.0f, alpha * 0.95f);
+            }
+        }
+
+        // 3. 12 Towering 55-Block Perimeter Sanctuary Thunder Pillars!
+        for (int i = 0; i < 12; i++) {
+            double a = rot * 0.2 + (Math.PI * 2.0 * i) / 12.0;
+            double px = cx + Math.cos(a) * R;
+            double pz = cz + Math.sin(a) * R;
+            float pr = (i % 2 == 0) ? 0.12f : 0.68f;
+            float pg = (i % 2 == 0) ? 0.90f : 0.22f;
+            renderGlowCylinder(vc, mat, px, cy - 2.0, pz, 0.95f, 52.0f * easeExpand, 8, pr, pg, 1.0f, alpha * 0.48f);
+            renderGlowCylinder(vc, mat, px, cy - 2.0, pz, 0.38f, 52.0f * easeExpand, 6, 0.98f, 0.99f, 1.0f, alpha * 0.78f);
+        }
+
+        // 4. Overhead Giant Glowing Halo Crown at the top of the dome (Y + R*0.88)
+        double topY = cy + R * 0.88;
+        renderFlatRing(vc, mat, cx, topY, cz, R * 0.42f, 1.4f, 44, 1.0f, 0.86f, 0.28f, alpha * 0.85f);
+        renderFlatRing(vc, mat, cx, topY - 0.5, cz, R * 0.26f, 0.9f, 36, 0.65f, 0.22f, 1.0f, alpha * 0.90f);
+
+        // 5. Wild 3D Lightning Arcs crawling across the dome sky continuously!
+        long arcStep = seed + ((long) (time / 3.0f)) * 71L;
+        Random rng = new Random(arcStep);
+        for (int k = 0; k < 6; k++) {
+            double a1 = rng.nextDouble() * Math.PI * 2.0;
+            double a2 = a1 + 0.6 + rng.nextDouble() * 1.4;
+            double h1 = cy + R * (0.28 + rng.nextDouble() * 0.55);
+            double h2 = cy + R * (0.28 + rng.nextDouble() * 0.55);
+            double rad1 = Math.sqrt(Math.max(1.0, R * R - (h1 - cy) * (h1 - cy)));
+            double rad2 = Math.sqrt(Math.max(1.0, R * R - (h2 - cy) * (h2 - cy)));
+            Vec3d pA = new Vec3d(cx + Math.cos(a1) * rad1, h1, cz + Math.sin(a1) * rad1);
+            Vec3d pB = new Vec3d(cx + Math.cos(a2) * rad2, h2, cz + Math.sin(a2) * rad2);
+            render3DBranchingLightning(vc, mat, cam, pA, pB, 0.34f, 6, arcStep + k * 43L,
+                    k % 3 == 0 ? 1.0f : (k % 3 == 1 ? 0.1f : 0.68f),
+                    k % 3 == 0 ? 0.86f : (k % 3 == 1 ? 0.92f : 0.24f),
+                    k % 3 == 0 ? 0.22f : 1.0f,
+                    alpha * 0.88f, false);
+        }
+    }
+
+    /**
+     * SKY-HIGH 16-BLOCK ROTATING PLASMA SUN CORE (天基雷核蓄能)!
+     * Gathers 12 huge inward-sucking lightning arcs from the clouds + 3 tilted orbiting rings + ground target lock-on!
+     */
+    private static void render3DOrbitalMeteorCharge(VertexConsumer vc, Matrix4f mat, Vec3d cam,
+                                                    double gx, double gy, double gz, double skyHeight, float orbMaxR,
+                                                    float progress, float time, long seed) {
+        float grow = (float) Math.pow(Math.min(1.0f, progress * 1.15f), 0.7);
+        float orbR = Math.max(0.8f, orbMaxR * grow);
+        double sy = gy + skyHeight * (1.0 - progress * 0.12); // Slowly descends with immense dread!
+
+        // 1. Multi-layer glowing 3D Plasma Sphere in the sky!
+        renderGlowSphere(vc, mat, gx, sy, gz, orbR * 1.22f, 16, 10, 0.58f, 0.16f, 1.0f, 0.38f * grow);
+        renderGlowSphere(vc, mat, gx, sy, gz, orbR * 0.88f, 14, 9, 0.08f, 0.90f, 1.0f, 0.65f * grow);
+        renderGlowSphere(vc, mat, gx, sy, gz, orbR * 0.52f, 12, 8, 0.98f, 0.99f, 1.0f, 0.95f * grow);
+
+        // 2. Three massive tilted gyroscope energy rings spinning rapidly around the thunder sun!
+        for (int ring = 0; ring < 3; ring++) {
+            float rr = orbR * (1.65f + ring * 0.38f);
+            float spin = time * (0.14f + ring * 0.05f) * (ring % 2 == 0 ? 1 : -1);
+            double tiltX = (ring == 0) ? 0.55 : (ring == 1 ? -0.75 : 1.2);
+            double tiltZ = (ring == 0) ? 0.35 : (ring == 1 ? 0.85 : -0.45);
+            Vec3d prev = null;
+            for (int i = 0; i <= 32; i++) {
+                double a = spin + (Math.PI * 2.0 * i) / 32.0;
+                double lx = Math.cos(a) * rr;
+                double lz = Math.sin(a) * rr;
+                double ly = 0.0;
+                // Rotate X then Z
+                double y1 = ly * Math.cos(tiltX) - lz * Math.sin(tiltX);
+                double z1 = ly * Math.sin(tiltX) + lz * Math.cos(tiltX);
+                double x2 = lx * Math.cos(tiltZ) - y1 * Math.sin(tiltZ);
+                double y2 = lx * Math.sin(tiltZ) + y1 * Math.cos(tiltZ);
+                Vec3d cur = new Vec3d(gx + x2, sy + y2, gz + z1);
+                if (prev != null) {
+                    float cr = ring == 2 ? 1.0f : (ring == 1 ? 0.65f : 0.1f);
+                    float cg = ring == 2 ? 0.86f : (ring == 1 ? 0.24f : 0.92f);
+                    float cb = ring == 2 ? 0.24f : 1.0f;
+                    addBillboardSegment(vc, mat, cam, prev, cur, 0.42f * grow, cr, cg, cb, 0.88f);
+                }
+                prev = cur;
+            }
+        }
+
+        // 3. Targeting laser sight + shrinking crimson-gold ground lock-on circle!
+        addBillboardSegment(vc, mat, cam, new Vec3d(gx, sy, gz), new Vec3d(gx, gy, gz), 0.35f + progress * 0.8f, 0.95f, 0.99f, 1.0f, 0.75f);
+        float lockR = MathHelper.lerp(progress, 26.0f, 18.0f);
+        renderFlatRing(vc, mat, gx, gy + 0.25, gz, lockR, 1.0f, 56, 1.0f, 0.32f, 0.22f, 0.85f);
+        renderFlatRing(vc, mat, gx, gy + 0.30, gz, lockR * 0.65f, 0.6f, 48, 1.0f, 0.88f, 0.25f, 0.90f);
+
+        // 4. 10 massive 35-block lightning arcs feeding energy into the sky sun!
+        long jSeed = seed + ((long) (time / 2.0f)) * 59L;
+        Random rng = new Random(jSeed);
+        for (int k = 0; k < 10; k++) {
+            Vec3d dir = new Vec3d(rng.nextDouble() - 0.5, (rng.nextDouble() - 0.35) * 0.8, rng.nextDouble() - 0.5).normalize();
+            Vec3d outer = new Vec3d(gx, sy, gz).add(dir.multiply(28.0 + rng.nextDouble() * 14.0));
+            render3DBranchingLightning(vc, mat, cam, outer, new Vec3d(gx, sy, gz), 0.36f, 6, jSeed + k * 23L,
+                    k % 2 == 0 ? 0.1f : 0.68f, k % 2 == 0 ? 0.92f : 0.22f, 1.0f, 0.90f, false);
+        }
+    }
+
+    /**
+     * APOCALYPTIC 44-BLOCK 3D NUKE SHOCKWAVE DOME + 90-BLOCK EXTINCTION BEAM!
+     */
+    private static void render3DNukeSphereDetonation(VertexConsumer vc, Matrix4f mat, Vec3d cam,
+                                                     double cx, double cy, double cz, float maxRadius,
+                                                     float progress, float time, long seed) {
+        float expand = (float) Math.pow(progress, 0.45);
+        float alpha = MathHelper.clamp((1.0f - progress) * 1.45f, 0.0f, 1.0f);
+        float R = Math.max(2.0f, maxRadius * expand);
+
+        // 1. Colossal 90-block-tall, 12-block-wide 4-layer Extinction Orbital Beam!
+        float beamEnv = progress < 0.2f ? 1.0f : MathHelper.clamp(1.0f - (progress - 0.2f) / 0.8f, 0.0f, 1.0f);
+        float beamR = 6.2f * (0.25f + 0.75f * beamEnv);
+        renderGlowCylinder(vc, mat, cx, cy - 12.0, cz, beamR * 1.55f, 96.0f, 22, 0.58f, 0.16f, 1.0f, beamEnv * 0.45f);
+        renderGlowCylinder(vc, mat, cx, cy - 12.0, cz, beamR * 1.05f, 96.0f, 20, 0.08f, 0.92f, 1.0f, beamEnv * 0.72f);
+        renderGlowCylinder(vc, mat, cx, cy - 12.0, cz, beamR * 0.56f, 96.0f, 16, 0.98f, 0.99f, 1.0f, beamEnv * 0.98f);
+
+        // Twin giant golden shockwave rings racing UP and DOWN the 90-block beam!
+        double ringY1 = cy + progress * 65.0;
+        double ringY2 = cy + (1.0 - progress) * 55.0;
+        renderFlatRing(vc, mat, cx, ringY1, cz, beamR * 2.8f, 2.4f, 44, 1.0f, 0.88f, 0.25f, alpha * 0.92f);
+        renderFlatRing(vc, mat, cx, ringY2, cz, beamR * 2.4f, 2.0f, 44, 0.1f, 0.94f, 1.0f, alpha * 0.88f);
+
+        // 2. Massive Expanding 3D Spherical Nuke Shockwave Shells (3 nested blinding shells!)
+        renderGlowSphere(vc, mat, cx, cy + 2.0, cz, R, 20, 12, 0.58f, 0.18f, 1.0f, alpha * 0.26f);
+        renderGlowSphere(vc, mat, cx, cy + 2.0, cz, R * 0.78f, 18, 10, 0.08f, 0.92f, 1.0f, alpha * 0.34f);
+        renderGlowSphere(vc, mat, cx, cy + 2.0, cz, R * 0.48f, 14, 8, 0.98f, 0.99f, 1.0f, alpha * 0.52f);
+
+        // 3. Three giant sweeping ground shockwave walls!
+        renderFlatRing(vc, mat, cx, cy + 0.35, cz, R * 1.08f, 3.2f * alpha, 64, 1.0f, 0.86f, 0.25f, alpha * 0.90f);
+        renderVerticalRingWall(vc, mat, cx, cy + 0.2, cz, R * 1.05f, 8.5f * alpha, 48, 0.1f, 0.92f, 1.0f, alpha * 0.62f);
+
+        // 4. 8 gigantic wild branching lightning arcs exploding outward from ground zero!
+        long jSeed = seed + ((long) (time / 2.0f)) * 47L;
+        Random rng = new Random(jSeed);
+        for (int k = 0; k < 8; k++) {
+            double a = (Math.PI * 2.0 * k) / 8.0 + rng.nextDouble() * 0.35;
+            double h = 6.0 + rng.nextDouble() * 28.0;
+            Vec3d from = new Vec3d(cx, cy + h * 0.6, cz);
+            Vec3d to = new Vec3d(cx + Math.cos(a) * R * 1.15, cy + 1.0, cz + Math.sin(a) * R * 1.15);
+            render3DBranchingLightning(vc, mat, cam, from, to, 0.45f * alpha, 6, jSeed + k * 31L,
+                    k % 2 == 0 ? 1.0f : 0.1f, k % 2 == 0 ? 0.86f : 0.92f, k % 2 == 0 ? 0.24f : 1.0f, alpha * 0.95f, false);
+        }
+    }
+
     private static void renderPassiveAura(VertexConsumer vc, Matrix4f mat, Vec3d cam,
                                           double px, double py, double pz, float time, int entityId) {
-        // Rotating crisp cyan-gold ground rune circle
         float rot = time * 0.055f;
         renderFlatRing(vc, mat, px, py + 0.08, pz, 1.25f, 0.09f, 32, 0.05f, 0.88f, 1.0f, 0.52f);
         renderFlatRing(vc, mat, px, py + 0.09, pz, 0.95f, 0.05f, 24, 1.0f, 0.85f, 0.25f, 0.45f);
 
-        // Rotating triangle inside the rune ring
         Vec3d[] pts = new Vec3d[3];
         for (int i = 0; i < 3; i++) {
             double a = rot + i * (Math.PI * 2.0 / 3.0);
@@ -159,7 +388,6 @@ public final class ClientVfxRenderer {
             addBillboardSegment(vc, mat, cam, pts[i], pts[(i + 1) % 3], 0.035f, 0.1f, 0.92f, 1.0f, 0.45f);
         }
 
-        // 2 crackling 3D electric arcs dancing around the player
         long step = ((long) (time / 3.0f)) + entityId * 17L;
         Random rng = new Random(step);
         for (int k = 0; k < 2; k++) {
@@ -171,9 +399,6 @@ public final class ClientVfxRenderer {
         }
     }
 
-    /**
-     * Renders a dazzling dual-layer 3D jagged lightning bolt (white-hot core + wide colored plasma glow + side branches).
-     */
     private static void render3DBranchingLightning(VertexConsumer vc, Matrix4f mat, Vec3d cam,
                                                    Vec3d start, Vec3d end, float thickness, int segments,
                                                    long seed, float r, float g, float b, float alpha, boolean branches) {
@@ -182,7 +407,7 @@ public final class ClientVfxRenderer {
         double len = diff.length();
         if (len < 0.05) return;
 
-        double jitter = Math.min(1.6, len * 0.11);
+        double jitter = Math.min(2.2, len * 0.12);
         Vec3d prev = start;
 
         for (int i = 1; i <= segments; i++) {
@@ -195,12 +420,9 @@ public final class ClientVfxRenderer {
                         (rng.nextDouble() - 0.5) * 2.0 * jitter
                 );
             }
-            // Outer wide glowing plasma layer
             addBillboardSegment(vc, mat, cam, prev, next, thickness * 2.4f, r, g, b, alpha * 0.42f);
-            // Mid saturated layer
             addBillboardSegment(vc, mat, cam, prev, next, thickness * 1.25f,
                     Math.min(1f, r + 0.25f), Math.min(1f, g + 0.25f), Math.min(1f, b + 0.25f), alpha * 0.75f);
-            // Blinding pure white inner core
             addBillboardSegment(vc, mat, cam, prev, next, thickness * 0.55f, 0.96f, 0.99f, 1.0f, alpha);
 
             if (branches && i > 1 && i < segments && rng.nextFloat() < 0.65f) {
@@ -212,9 +434,6 @@ public final class ClientVfxRenderer {
         }
     }
 
-    /**
-     * Renders an anime-grade 155-degree volumetric 3D crescent slash mesh flying smoothly forward!
-     */
     private static void render3DCrescentSlash(VertexConsumer vc, Matrix4f mat, Vec3d origin, Vec3d dirRaw,
                                               float maxRadius, float progress, long seed, float r, float g, float b) {
         Vec3d forward = dirRaw.lengthSquared() > 0.0001 ? dirRaw.normalize() : new Vec3d(1, 0, 0);
@@ -223,13 +442,11 @@ public final class ClientVfxRenderer {
         else right = right.normalize();
         Vec3d up = right.crossProduct(forward).normalize();
 
-        // Deterministic dramatic diagonal slash tilt
         Random rng = new Random(seed);
         double tilt = (rng.nextDouble() - 0.5) * 1.15;
         Vec3d tRight = right.multiply(Math.cos(tilt)).add(up.multiply(Math.sin(tilt)));
         Vec3d tUp = up.multiply(Math.cos(tilt)).subtract(right.multiply(Math.sin(tilt)));
 
-        // Smooth ease-out forward surge!
         double travel = maxRadius * 3.8 * Math.pow(progress, 0.65);
         Vec3d center = origin.add(forward.multiply(travel));
         float arcR = maxRadius * (0.75f + 0.55f * progress);
@@ -245,57 +462,42 @@ public final class ClientVfxRenderer {
             double a0 = MathHelper.lerp(f0, startA, endA);
             double a1 = MathHelper.lerp(f1, startA, endA);
 
-            // Taper width cleanly to razor-sharp tips at both ends!
             double w0 = Math.sin(f0 * Math.PI) * (arcR * 0.52);
             double w1 = Math.sin(f1 * Math.PI) * (arcR * 0.52);
 
             Vec3d outer0 = center.add(tRight.multiply(Math.sin(a0) * arcR)).add(forward.multiply(Math.cos(a0) * arcR * 0.68));
             Vec3d outer1 = center.add(tRight.multiply(Math.sin(a1) * arcR)).add(forward.multiply(Math.cos(a1) * arcR * 0.68));
-
             Vec3d inner0 = outer0.subtract(forward.multiply(w0));
             Vec3d inner1 = outer1.subtract(forward.multiply(w1));
-
             Vec3d mid0 = outer0.subtract(forward.multiply(w0 * 0.34));
             Vec3d mid1 = outer1.subtract(forward.multiply(w1 * 0.34));
 
-            // Razor-bright white leading edge
             addDoubleSidedQuad(vc, mat, outer0, outer1, mid1, mid0,
-                    0.96f, 0.99f, 1.0f, alpha,
-                    r, g, b, alpha * 0.9f);
-            // Wide glowing plasma trailing blade
+                    0.96f, 0.99f, 1.0f, alpha, r, g, b, alpha * 0.9f);
             addDoubleSidedQuad(vc, mat, mid0, mid1, inner1, inner0,
-                    r, g, b, alpha * 0.85f,
-                    0.55f, 0.12f, 1.0f, 0.0f);
+                    r, g, b, alpha * 0.85f, 0.55f, 0.12f, 1.0f, 0.0f);
 
-            // Vertical volumetric thickness fins so the slash looks thick from every viewing angle!
             Vec3d top0 = outer0.add(tUp.multiply(w0 * 0.22));
             Vec3d top1 = outer1.add(tUp.multiply(w1 * 0.22));
             Vec3d bot0 = outer0.subtract(tUp.multiply(w0 * 0.22));
             Vec3d bot1 = outer1.subtract(tUp.multiply(w1 * 0.22));
             addDoubleSidedQuad(vc, mat, top0, top1, bot1, bot0,
-                    r, g, b, alpha * 0.55f,
-                    0.96f, 0.99f, 1.0f, alpha * 0.55f);
+                    r, g, b, alpha * 0.55f, 0.96f, 0.99f, 1.0f, alpha * 0.55f);
         }
     }
 
-    /**
-     * Renders a colossal multi-layer sky-piercing plasma beam pillar + spiraling golden/violet ribbons!
-     */
     private static void render3DOrbitalBeam(VertexConsumer vc, Matrix4f mat, Vec3d cam,
                                             double x, double baseY, double z, double height, float maxRadius,
                                             float progress, float time, long seed, float r, float g, float b) {
-        // Fast punch-in, hold, then crisp shrink-out!
         float envelope = progress < 0.15f ? (progress / 0.15f) : (1.0f - (progress - 0.15f) / 0.85f);
         envelope = MathHelper.clamp(envelope, 0.0f, 1.0f);
         float rad = maxRadius * (0.35f + 0.65f * envelope);
 
-        // Outer plasma cylinder + inner blinding white core cylinder
         renderGlowCylinder(vc, mat, x, baseY, z, rad * 1.45f, (float) height, 20, r, g, b, envelope * 0.42f);
         renderGlowCylinder(vc, mat, x, baseY, z, rad * 0.85f, (float) height, 18,
                 Math.min(1f, r + 0.3f), Math.min(1f, g + 0.3f), 1.0f, envelope * 0.72f);
         renderGlowCylinder(vc, mat, x, baseY, z, rad * 0.42f, (float) height, 14, 0.98f, 0.99f, 1.0f, envelope * 0.95f);
 
-        // Twin spiraling 3D energy ribbons racing up the pillar
         for (int helix = 0; helix < 2; helix++) {
             float hr = helix == 0 ? 1.0f : 0.62f;
             float hg = helix == 0 ? 0.86f : 0.25f;
@@ -312,23 +514,8 @@ public final class ClientVfxRenderer {
                 prev = cur;
             }
         }
-
-        // Branching sky bolts snapping off the orbital column!
-        long jSeed = seed + ((long) (time / 2.0f)) * 41L;
-        Random rng = new Random(jSeed);
-        for (int i = 0; i < 4; i++) {
-            double by = baseY + 4.0 + rng.nextDouble() * (height * 0.55);
-            double ang = rng.nextDouble() * Math.PI * 2.0;
-            Vec3d from = new Vec3d(x, by, z);
-            Vec3d to = new Vec3d(x + Math.cos(ang) * (rad * 4.5), baseY + 0.5, z + Math.sin(ang) * (rad * 4.5));
-            render3DBranchingLightning(vc, mat, cam, from, to, 0.16f * envelope, 5, jSeed + i * 29L, r, g, b, envelope * 0.85f, false);
-        }
     }
 
-    /**
-     * Renders a rotating 3D glowing Hexagram Magic Circle on the ground AND a jagged purple-white
-     * Dimensional Sky Rift torn open 16 blocks overhead with inward-pulling lightning tendrils!
-     */
     private static void render3DHexagramAndSkyRift(VertexConsumer vc, Matrix4f mat, Vec3d cam,
                                                    double cx, double cy, double cz, float radius,
                                                    float progress, float time, long seed, float r, float g, float b) {
@@ -337,12 +524,9 @@ public final class ClientVfxRenderer {
         float alpha = MathHelper.clamp(fadeIn * fadeOut, 0.0f, 1.0f);
         float rot = time * 0.045f;
 
-        // 1. Ground 3D Rotating Hexagram Magic Circle
         double gy = cy + 0.16;
         renderFlatRing(vc, mat, cx, gy, cz, radius, 0.35f, 56, r, g, b, alpha * 0.82f);
         renderFlatRing(vc, mat, cx, gy + 0.04, cz, radius * 0.88f, 0.18f, 56, 1.0f, 0.88f, 0.25f, alpha * 0.9f);
-        renderFlatRing(vc, mat, cx, gy + 0.06, cz, radius * 0.42f, 0.16f, 36, 0.65f, 0.25f, 1.0f, alpha * 0.8f);
-
         for (int tri = 0; tri < 2; tri++) {
             double base = rot + tri * (Math.PI / 3.0);
             Vec3d[] v = new Vec3d[3];
@@ -351,54 +535,16 @@ public final class ClientVfxRenderer {
                 v[i] = new Vec3d(cx + Math.cos(a) * radius * 0.88, gy + 0.1, cz + Math.sin(a) * radius * 0.88);
             }
             for (int i = 0; i < 3; i++) {
-                float lr = tri == 0 ? 1.0f : 0.1f;
-                float lg = tri == 0 ? 0.86f : 0.92f;
-                float lb = tri == 0 ? 0.25f : 1.0f;
-                addBillboardSegment(vc, mat, cam, v[i], v[(i + 1) % 3], 0.18f, lr, lg, lb, alpha * 0.88f);
-                addBillboardSegment(vc, mat, cam, v[i], v[(i + 1) % 3], 0.07f, 0.98f, 0.99f, 1.0f, alpha);
+                addBillboardSegment(vc, mat, cam, v[i], v[(i + 1) % 3], 0.18f, tri == 0 ? 1f : 0.1f, tri == 0 ? 0.86f : 0.92f, tri == 0 ? 0.25f : 1f, alpha * 0.88f);
             }
-        }
-
-        // 2. Overhead Dimensional Sky Rift (紫白空间裂隙 @ Y+16)
-        double sy = cy + 16.0;
-        float riftLen = radius * 1.45f * fadeIn;
-        float riftW = 2.6f * alpha;
-        double riftYaw = rot * 0.4;
-        Vec3d rAxis = new Vec3d(Math.cos(riftYaw), 0.15, Math.sin(riftYaw)).normalize();
-        Vec3d rPerp = new Vec3d(-rAxis.z, 0.0, rAxis.x).normalize();
-
-        Vec3d tipA = new Vec3d(cx, sy, cz).subtract(rAxis.multiply(riftLen));
-        Vec3d tipB = new Vec3d(cx, sy, cz).add(rAxis.multiply(riftLen));
-        Vec3d sideL = new Vec3d(cx, sy, cz).add(rPerp.multiply(riftW));
-        Vec3d sideR = new Vec3d(cx, sy, cz).subtract(rPerp.multiply(riftW));
-        Vec3d sideLIn = new Vec3d(cx, sy, cz).add(rPerp.multiply(riftW * 0.42f));
-        Vec3d sideRIn = new Vec3d(cx, sy, cz).subtract(rPerp.multiply(riftW * 0.42f));
-
-        // Outer electric-purple diamond tear + blinding white core crack
-        addDoubleSidedQuad(vc, mat, tipA, sideL, tipB, sideR, 0.55f, 0.15f, 1.0f, alpha * 0.75f, 0.1f, 0.85f, 1.0f, alpha * 0.85f);
-        addDoubleSidedQuad(vc, mat, tipA, sideLIn, tipB, sideRIn, 0.98f, 0.99f, 1.0f, alpha, 0.75f, 0.55f, 1.0f, alpha * 0.95f);
-
-        // Jagged electric tendrils snapping between the Sky Rift and the ground Magic Circle!
-        long jSeed = seed + ((long) (time / 2.0f)) * 53L;
-        Random rng = new Random(jSeed);
-        for (int k = 0; k < 5; k++) {
-            double a = k * (Math.PI * 2.0 / 5.0) + rot * 2.0;
-            Vec3d groundPt = new Vec3d(cx + Math.cos(a) * radius * 0.85, gy + 0.2, cz + Math.sin(a) * radius * 0.85);
-            Vec3d skyPt = new Vec3d(cx, sy, cz).add(rAxis.multiply((rng.nextDouble() - 0.5) * riftLen * 1.4));
-            render3DBranchingLightning(vc, mat, cam, skyPt, groundPt, 0.14f, 6, jSeed + k * 37L,
-                    k % 2 == 0 ? 0.65f : 0.1f, k % 2 == 0 ? 0.25f : 0.92f, 1.0f, alpha * 0.85f, false);
         }
     }
 
-    /**
-     * SlashBlade-style crisscrossing glowing dimensional razor lines slicing through a sphere!
-     */
     private static void render3DCrossSlashStorm(VertexConsumer vc, Matrix4f mat, Vec3d cam, Vec3d center,
                                                 float radius, float progress, long seed, float r, float g, float b) {
         float alpha = MathHelper.clamp((1.0f - progress) * 1.5f, 0.0f, 1.0f);
         Random rng = new Random(seed);
-        int lines = 16;
-        for (int i = 0; i < lines; i++) {
+        for (int i = 0; i < 16; i++) {
             Vec3d dir = new Vec3d(rng.nextDouble() - 0.5, (rng.nextDouble() - 0.5) * 0.8, rng.nextDouble() - 0.5).normalize();
             Vec3d offset = new Vec3d(
                     (rng.nextDouble() - 0.5) * radius * 1.1,
@@ -416,7 +562,30 @@ public final class ClientVfxRenderer {
         }
     }
 
-    // ---- Low-level 1.21.1 Additive Quad Primitives (NO .next()!) ----
+    // ---- Low-level 1.21.1 Additive Quad Primitives ----
+
+    private static void renderGlowSphere(VertexConsumer vc, Matrix4f mat, double cx, double cy, double cz,
+                                         float radius, int lonSteps, int latSteps,
+                                         float r, float g, float b, float alpha) {
+        for (int lat = 0; lat < latSteps; lat++) {
+            double phi0 = -Math.PI * 0.5 + (Math.PI * lat) / latSteps;
+            double phi1 = -Math.PI * 0.5 + (Math.PI * (lat + 1)) / latSteps;
+            double y0 = cy + Math.sin(phi0) * radius;
+            double y1 = cy + Math.sin(phi1) * radius;
+            double r0 = Math.cos(phi0) * radius;
+            double r1 = Math.cos(phi1) * radius;
+
+            for (int lon = 0; lon < lonSteps; lon++) {
+                double a0 = (Math.PI * 2.0 * lon) / lonSteps;
+                double a1 = (Math.PI * 2.0 * (lon + 1)) / lonSteps;
+                Vec3d v00 = new Vec3d(cx + Math.cos(a0) * r0, y0, cz + Math.sin(a0) * r0);
+                Vec3d v10 = new Vec3d(cx + Math.cos(a1) * r0, y0, cz + Math.sin(a1) * r0);
+                Vec3d v11 = new Vec3d(cx + Math.cos(a1) * r1, y1, cz + Math.sin(a1) * r1);
+                Vec3d v01 = new Vec3d(cx + Math.cos(a0) * r1, y1, cz + Math.sin(a0) * r1);
+                addDoubleSidedQuad(vc, mat, v00, v10, v11, v01, r, g, b, alpha, r, g, b, alpha);
+            }
+        }
+    }
 
     private static void addBillboardSegment(VertexConsumer vc, Matrix4f mat, Vec3d cam,
                                             Vec3d a, Vec3d b, float halfWidth,
@@ -487,12 +656,11 @@ public final class ClientVfxRenderer {
                                            Vec3d v0, Vec3d v1, Vec3d v2, Vec3d v3,
                                            float r1, float g1, float b1, float a1,
                                            float r2, float g2, float b2, float a2) {
-        // Front face
         vc.vertex(mat, (float) v0.x, (float) v0.y, (float) v0.z).color(r1, g1, b1, a1);
         vc.vertex(mat, (float) v1.x, (float) v1.y, (float) v1.z).color(r1, g1, b1, a1);
         vc.vertex(mat, (float) v2.x, (float) v2.y, (float) v2.z).color(r2, g2, b2, a2);
         vc.vertex(mat, (float) v3.x, (float) v3.y, (float) v3.z).color(r2, g2, b2, a2);
-        // Back face (prevents backface culling from any angle!)
+
         vc.vertex(mat, (float) v3.x, (float) v3.y, (float) v3.z).color(r2, g2, b2, a2);
         vc.vertex(mat, (float) v2.x, (float) v2.y, (float) v2.z).color(r2, g2, b2, a2);
         vc.vertex(mat, (float) v1.x, (float) v1.y, (float) v1.z).color(r1, g1, b1, a1);

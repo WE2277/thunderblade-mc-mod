@@ -28,6 +28,9 @@ public record ThunderVfxPayload(
     public static final byte TYPE_HEXAGRAM_AND_RIFT = 4;
     public static final byte TYPE_CAMERA_SHAKE = 5;
     public static final byte TYPE_CROSS_SLASH_STORM = 6;
+    public static final byte TYPE_DOMAIN_DOME = 7;
+    public static final byte TYPE_ORBITAL_METEOR_CHARGE = 8;
+    public static final byte TYPE_NUKE_SPHERE_DETONATION = 9;
 
     public static final Id<ThunderVfxPayload> ID = new Id<>(Identifier.of(ThunderbladeMod.MOD_ID, "thunder_vfx"));
 
@@ -62,7 +65,7 @@ public record ThunderVfxPayload(
     }
 
     public static void broadcast(ServerWorld world, Vec3d origin, ThunderVfxPayload payload) {
-        for (ServerPlayerEntity player : PlayerLookup.around(world, origin, 96.0)) {
+        for (ServerPlayerEntity player : PlayerLookup.around(world, origin, 160.0)) {
             ServerPlayNetworking.send(player, payload);
         }
     }

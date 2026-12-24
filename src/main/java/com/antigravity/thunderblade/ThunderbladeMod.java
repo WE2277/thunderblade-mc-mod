@@ -38,6 +38,7 @@ public class ThunderbladeMod implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(ThunderVfxPayload.ID, ThunderVfxPayload.CODEC);
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> entries.add(THUNDER_SWORD));
         ServerTickEvents.END_SERVER_TICK.register(ThunderScheduler::tick);
-        LOGGER.info("Thunderblade v3.0 (Musou no Raijin) initialized!");
+        ServerTickEvents.END_SERVER_TICK.register(DomainManager::tick);
+        LOGGER.info("Thunderblade v4.0 (Domain Expansion & Orbital Extinction) initialized!");
     }
 }

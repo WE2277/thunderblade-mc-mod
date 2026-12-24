@@ -1,10 +1,11 @@
 {
-  "item.thunderblade.thunder_sword": "⚡ 无想天雷 · 雷霆裁决之剑",
+  "item.thunderblade.thunder_sword": "⚡ 终焉雷狱 · 领域裁决神剑",
   "tooltip.thunderblade.thunder_sword.passive": "【被动】3D 立体电弧环绕 · 普攻 3D 月牙斩 + 连锁闪电",
   "tooltip.thunderblade.thunder_sword.skill1": "【右键】霹雳一闪 · 瞬步雷光穿刺 + 延迟居合爆破",
-  "tooltip.thunderblade.thunder_sword.skill2": "【空中右键】惊蛰裂地斩 · 砸地犁出 18 格雷霆裂谷 + 飞石光柱",
-  "tooltip.thunderblade.thunder_sword.skill3": "【潜行+右键】无想天罚 · 撕裂天幕 + 六芒星阵 + 断空巨刃 + 通天雷柱",
+  "tooltip.thunderblade.thunder_sword.skill2": "【潜行+右键】领域展开 · 终焉雷狱（72格结界穹顶 + 浮空飞行 + 全域必中天雷）",
+  "tooltip.thunderblade.thunder_sword.skill3": "【跳起右键 / 领域内再次潜行+右键】神罚 · 天基雷神陨星炮（96格灭世光柱 + 40格巨型陨石坑）",
   "message.thunderblade.flashstep": "⚡ 雷之呼吸 · 霹雳一闪！",
-  "message.thunderblade.slam": "💥 惊蛰破岳 · 雷霆裂地斩！",
-  "message.thunderblade.cataclysm": "🌌 终极奥义 · 无想天罚 · 断空雷狱！ 🌌"
+  "message.thunderblade.domain_open": "🌌 领域展开！再次【潜行+右键】或【跳起右键】即可轰出神罚陨星炮！",
+  "message.thunderblade.domain_end": "⚡ 领域【终焉雷狱】已消散",
+  "message.thunderblade.extinction": "☄️ 神罚降临 · 天基雷神陨星炮发射！！"
 }

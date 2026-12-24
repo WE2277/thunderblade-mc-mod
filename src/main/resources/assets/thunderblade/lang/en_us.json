@@ -1,10 +1,11 @@
 {
-  "item.thunderblade.thunder_sword": "⚡ Musou no Raijin - Thunderblade",
-  "tooltip.thunderblade.thunder_sword.passive": "[Passive] 3D Electric Aura | Melee 3D Crescent + Chain Lightning",
-  "tooltip.thunderblade.thunder_sword.skill1": "[Right-Click] Flashstep Thunderclap - Blink Dash & Delayed Blast",
-  "tooltip.thunderblade.thunder_sword.skill2": "[Air Right-Click] Cataclysmic Slam - 18-Block Thunder Canyon",
-  "tooltip.thunderblade.thunder_sword.skill3": "[Sneak + Right-Click] Sky-Splitting Judgment - Rift, Slash & Orbital Pillar",
-  "message.thunderblade.flashstep": "⚡ FLASHSTEP THUNDERCLAP!",
-  "message.thunderblade.slam": "💥 CATACLYSMIC SUNDERING SLAM!",
-  "message.thunderblade.cataclysm": "🌌 ULTIMATE: MUSOU NO RAIJIN — SKY-SPLITTING JUDGMENT! 🌌"
+  "item.thunderblade.thunder_sword": "⚡ Domain of Infinite Thunder",
+  "tooltip.thunderblade.thunder_sword.passive": "[Passive] 3D Lightning Aura · Melee 3D Crescent + Chain Bolts",
+  "tooltip.thunderblade.thunder_sword.skill1": "[Right-Click] Flashstep Thunderclap · Blink Dash + Delayed Blast",
+  "tooltip.thunderblade.thunder_sword.skill2": "[Sneak + Right-Click] Domain Expansion · 72-Block 3D Dome + Flight + Auto Sky Bolts",
+  "tooltip.thunderblade.thunder_sword.skill3": "[Airborne / Second Sneak+RC] Orbital Extinction Cannon · 96-Block Beam + 40-Block Meteor Crater",
+  "message.thunderblade.flashstep": "⚡ Flashstep Thunderclap!",
+  "message.thunderblade.domain_open": "🌌 Domain Expanded! Press Sneak+RC again or Jump+RC to fire Orbital Extinction!",
+  "message.thunderblade.domain_end": "⚡ Domain of Infinite Thunder dissipated.",
+  "message.thunderblade.extinction": "☄️ ORBITAL EXTINCTION CANNON FIRED!!"
 }

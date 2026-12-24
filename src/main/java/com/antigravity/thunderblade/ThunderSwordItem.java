@@ -1,7 +1,9 @@
 package com.antigravity.thunderblade;
 
 import com.antigravity.thunderblade.network.ThunderVfxPayload;
+import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -11,6 +13,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.ToolMaterial;
 import net.minecraft.item.tooltip.TooltipType;
+import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -24,6 +29,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 
@@ -53,12 +59,12 @@ public class ThunderSwordItem extends SwordItem {
     public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.translatable("tooltip.thunderblade.thunder_sword.passive").formatted(Formatting.AQUA));
         tooltip.add(Text.translatable("tooltip.thunderblade.thunder_sword.skill1").formatted(Formatting.GOLD));
-        tooltip.add(Text.translatable("tooltip.thunderblade.thunder_sword.skill2").formatted(Formatting.YELLOW));
-        tooltip.add(Text.translatable("tooltip.thunderblade.thunder_sword.skill3").formatted(Formatting.LIGHT_PURPLE));
+        tooltip.add(Text.translatable("tooltip.thunderblade.thunder_sword.skill2").formatted(Formatting.LIGHT_PURPLE));
+        tooltip.add(Text.translatable("tooltip.thunderblade.thunder_sword.skill3").formatted(Formatting.RED));
     }
 
     /**
-     * Lightweight server passive buffs (the gorgeous 3D passive rune & arcs render locally on the GPU!).
+     * Lightweight server passive buffs (the 3D passive rune & arcs render locally on the GPU!).
      */
     @Override
     public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
@@ -84,7 +90,6 @@ public class ThunderSwordItem extends SwordItem {
             Vec3d look = attacker.getRotationVec(1.0f).normalize();
             Vec3d origin = attacker.getEyePos().subtract(0, 0.3, 0);
 
-            // 3D glowing crescent slash mesh
             ThunderVfxPayload.broadcast(serverWorld, origin, new ThunderVfxPayload(
                     ThunderVfxPayload.TYPE_CRESCENT_SLASH,
                     origin.x, origin.y, origin.z,
@@ -99,7 +104,6 @@ public class ThunderSwordItem extends SwordItem {
             serverWorld.playSound(null, target.getX(), target.getY(), target.getZ(),
                     SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 0.95f, 1.35f);
 
-            // 3D GPU Chain Lightning across up to 4 nearby enemies!
             Set<Entity> hit = new HashSet<>();
             hit.add(attacker);
             hit.add(target);
@@ -129,10 +133,10 @@ public class ThunderSwordItem extends SwordItem {
     }
 
     /**
-     * 3 Anime Signature Skills — all mobile-friendly (no extra PC keybinds needed!):
-     * 1. Sneak + Right-Click: Musou no Raijin (Sky-Splitting Judgment Ultimate)
-     * 2. Airborne + Right-Click: Cataclysmic Sundering Slam (18-block thunder canyon + flying debris)
-     * 3. Ground Right-Click: Flashstep Thunderclap (Zenitsu-style lightning blink-dash + delayed explosion!)
+     * v4.0 Cataclysm Controls (100% mobile-friendly, zero extra keybinds!):
+     * 1. Sneak + Right-Click (no active domain): DOMAIN EXPANSION (领域展开 · 终焉雷狱) — 72-block 3D Barrier Dome + Flight + Auto Sky Lightning!
+     * 2. Sneak + Right-Click (inside active domain) OR Jump + Right-Click (anytime): ORBITAL EXTINCTION CANNON (神罚 · 天基雷神陨星炮) — 96-block Beam + 36-block Meteor Crater!
+     * 3. Ground Right-Click: Flashstep Thunderclap (霹雳一闪 · 瞬雷居合斩) — 13.5-block blink dash + delayed anime sheathe blast!
      */
     @Override
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
@@ -142,12 +146,19 @@ public class ThunderSwordItem extends SwordItem {
         }
 
         ServerWorld serverWorld = (ServerWorld) world;
+        boolean domainActive = DomainManager.hasActiveDomain(user.getUuid());
+
         if (user.isSneaking()) {
-            castMusouNoRaijin(serverWorld, user);
-            user.getItemCooldownManager().set(this, 100); // 5.0s
+            if (!domainActive) {
+                castDomainExpansion(serverWorld, user);
+                user.getItemCooldownManager().set(this, 30); // 1.5s so you can immediately fire the Domain Finisher!
+            } else {
+                castOrbitalExtinctionCannon(serverWorld, user, true);
+                user.getItemCooldownManager().set(this, 90); // 4.5s
+            }
         } else if (!user.isOnGround() && !user.isTouchingWater()) {
-            castCataclysmicSlam(serverWorld, user);
-            user.getItemCooldownManager().set(this, 50); // 2.5s
+            castOrbitalExtinctionCannon(serverWorld, user, domainActive);
+            user.getItemCooldownManager().set(this, 90); // 4.5s
         } else {
             castFlashstepThunderclap(serverWorld, user);
             user.getItemCooldownManager().set(this, 24); // 1.2s fast combo dash!
@@ -161,9 +172,7 @@ public class ThunderSwordItem extends SwordItem {
     }
 
     /**
-     * SKILL 1 (Right-Click): 霹雳一闪 · 瞬雷居合斩
-     * Instant 13-block lightning blink-dash leaving a massive golden-cyan 3D jagged lightning trail,
-     * a 155-degree 3D crescent slash at the end, and a 0.25s delayed anime "sheathe" thunder detonation!
+     * SKILL 1 (Ground Right-Click): 霹雳一闪 · 瞬雷居合斩
      */
     private void castFlashstepThunderclap(ServerWorld world, PlayerEntity user) {
         grantBriefStormShield(user, 45);
@@ -189,7 +198,6 @@ public class ThunderSwordItem extends SwordItem {
         }
         Vec3d endCenter = dest.add(0, 1.0, 0);
 
-        // Collect all enemies sliced along the dash corridor
         List<LivingEntity> slicedEnemies = new ArrayList<>();
         Box pathBox = new Box(start, endCenter).expand(3.0);
         for (LivingEntity mob : world.getEntitiesByClass(LivingEntity.class, pathBox, e -> e != user && e.isAlive())) {
@@ -198,12 +206,10 @@ public class ThunderSwordItem extends SwordItem {
             mob.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 30, 0));
         }
 
-        // Layered katana-unsheathe + high-voltage snap sound
         world.playSound(null, start.x, start.y, start.z, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.2f, 1.9f);
         world.playSound(null, start.x, start.y, start.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.1f, 1.55f);
         world.playSound(null, endCenter.x, endCenter.y, endCenter.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 1.2f, 1.3f);
 
-        // Teleport the player in a blinding lightning flash!
         user.teleport(world, dest.x, dest.y + 0.15, dest.z, Set.of(), user.getYaw(), user.getPitch());
         user.setVelocity(look.multiply(0.45).add(0, 0.15, 0));
         user.velocityModified = true;
@@ -212,10 +218,7 @@ public class ThunderSwordItem extends SwordItem {
             sp.sendMessage(Text.translatable("message.thunderblade.flashstep").formatted(Formatting.GOLD, Formatting.BOLD), true);
         }
 
-        // Camera FOV punch + crisp shake!
         ThunderVfxPayload.sendShake(world, endCenter, 0.55f, 16.0f, 32.0);
-
-        // GPU 3D VFX: Takeoff ground shockwave + triple intertwined golden/cyan 3D jagged bolts + finishing 3D crescent slash!
         ThunderVfxPayload.broadcast(world, start, new ThunderVfxPayload(
                 ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
                 start.x, start.y - 0.9, start.z, 0, 0, 0,
@@ -238,7 +241,6 @@ public class ThunderSwordItem extends SwordItem {
         ));
         world.spawnParticles(ParticleTypes.FLASH, endCenter.x, endCenter.y, endCenter.z, 2, 0.4, 0.4, 0.4, 0.0);
 
-        // 0.25s (5 ticks) DELAYED ANIME "SHEATHE" DETONATION!
         final Vec3d blastSpot = endCenter.add(look.multiply(2.8));
         ThunderScheduler.schedule(5, () -> {
             grantBriefStormShield(user, 35);
@@ -246,7 +248,6 @@ public class ThunderSwordItem extends SwordItem {
             world.playSound(null, blastSpot.x, blastSpot.y, blastSpot.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.7f, 1.15f);
             world.playSound(null, blastSpot.x, blastSpot.y, blastSpot.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 1.3f, 0.95f);
 
-            // Real block destruction + flying debris + 3D shockwave + cross slashes!
             ThunderEffects.spawnLightning(world, blastSpot.x, blastSpot.y, blastSpot.z, user);
             ThunderEffects.launchFlyingDebris(world, blastSpot, 4, 12);
             world.createExplosion(user, blastSpot.x, blastSpot.y, blastSpot.z, 3.6f, true, World.ExplosionSourceType.TNT);
@@ -262,7 +263,6 @@ public class ThunderSwordItem extends SwordItem {
             ));
             world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, blastSpot.x, blastSpot.y + 0.5, blastSpot.z, 55, 2.2, 1.5, 2.2, 0.25);
 
-            // Detonate all enemies sliced during the dash!
             for (LivingEntity mob : slicedEnemies) {
                 if (!mob.isAlive()) continue;
                 ThunderEffects.spawnLightning(world, mob.getX(), mob.getY(), mob.getZ(), user);
@@ -280,274 +280,322 @@ public class ThunderSwordItem extends SwordItem {
     }
 
     /**
-     * SKILL 2 (Airborne Right-Click): 惊蛰破岳 · 雷霆裂地斩
-     * Slams straight down into the earth and rips open an 18-block thunder canyon with ascending 3D plasma pillars & flying boulders!
+     * SKILL 2 (Sneak + Right-Click): 🌌 领域展开 · 终焉雷狱 (Domain Expansion: Sanctuary of Infinite Thunder)
+     * Encloses a colossal 72-block-diameter (radius 36) hemisphere of glowing violet-cyan energy,
+     * 12 sky-piercing 52-block pillars, giant ground hexagram rune, full-screen anime Title card,
+     * temporary flight inside the domain, and continuous guaranteed-hit sky lightning on every enemy!
      */
-    private void castCataclysmicSlam(ServerWorld world, PlayerEntity user) {
-        grantBriefStormShield(user, 60);
-        user.fallDistance = 0.0f;
-
-        Vec3d look = user.getRotationVec(1.0f);
-        Vec3d flatFwd = new Vec3d(look.x, 0, look.z).lengthSquared() > 0.01
-                ? new Vec3d(look.x, 0, look.z).normalize()
-                : new Vec3d(1, 0, 0);
-
-        // Meteor slam downward velocity
-        user.setVelocity(flatFwd.x * 0.4, -1.65, flatFwd.z * 0.4);
-        user.velocityModified = true;
-
-        if (user instanceof ServerPlayerEntity sp) {
-            sp.sendMessage(Text.translatable("message.thunderblade.slam").formatted(Formatting.YELLOW, Formatting.BOLD), true);
-        }
-
-        world.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, SoundCategory.PLAYERS, 1.2f, 1.5f);
-
-        // Trigger canyon fissure 4 ticks later on impact
-        ThunderScheduler.schedule(4, () -> {
-            grantBriefStormShield(user, 50);
-            user.fallDistance = 0.0f;
-
-            Vec3d origin = user.getPos();
-            ThunderVfxPayload.sendShake(world, origin, 0.82f, 14.0f, 44.0);
-            world.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.8f, 0.85f);
-            world.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.0f, 0.95f);
-
-            ThunderVfxPayload.broadcast(world, origin, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
-                    origin.x, origin.y + 0.1, origin.z, 0, 0, 0,
-                    9.5f, 18, COL_CYAN, RNG.nextLong()
-            ));
-            // Dual wide 3D crescent waves sweeping forward!
-            ThunderVfxPayload.broadcast(world, origin, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_CRESCENT_SLASH,
-                    origin.x, origin.y + 1.2, origin.z, flatFwd.x, 0.08, flatFwd.z,
-                    5.2f, 16, COL_CYAN, RNG.nextLong()
-            ));
-
-            // 6 sequential ascending thunder pillars ripping an 18-block canyon forward!
-            for (int i = 1; i <= 6; i++) {
-                final int idx = i;
-                ThunderScheduler.schedule(idx * 2, () -> {
-                    grantBriefStormShield(user, 30);
-                    Vec3d spot = origin.add(flatFwd.multiply(idx * 3.0));
-                    double pillarHeight = 7.0 + idx * 3.2;
-
-                    ThunderEffects.spawnLightning(world, spot.x, spot.y, spot.z, user);
-                    carveCanyonCell(world, spot, 2);
-                    if (idx % 2 == 0) {
-                        ThunderEffects.launchFlyingDebris(world, spot, 3, 5);
-                        world.createExplosion(user, spot.x, spot.y, spot.z, 3.2f, true, World.ExplosionSourceType.TNT);
-                    }
-
-                    // Ascending GPU 3D Orbital Thunder Pillars!
-                    ThunderVfxPayload.broadcast(world, spot, new ThunderVfxPayload(
-                            ThunderVfxPayload.TYPE_ORBITAL_BEAM,
-                            spot.x, spot.y - 1.0, spot.z,
-                            0, pillarHeight, 0,
-                            0.75f + idx * 0.12f, 16, idx % 2 == 0 ? COL_GOLD : COL_CYAN, RNG.nextLong()
-                    ));
-                    ThunderVfxPayload.broadcast(world, spot, new ThunderVfxPayload(
-                            ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
-                            spot.x, spot.y + 0.1, spot.z, 0, 0, 0,
-                            3.6f + idx * 0.5f, 12, COL_GOLD, RNG.nextLong()
-                    ));
-                    world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, spot.x, spot.y + 1.5, spot.z, 30, 1.4, 2.0, 1.4, 0.25);
-
-                    Box hitBox = new Box(spot.x - 4.0, spot.y - 3.0, spot.z - 4.0, spot.x + 4.0, spot.y + 6.0, spot.z + 4.0);
-                    for (LivingEntity mob : world.getEntitiesByClass(LivingEntity.class, hitBox, e -> e != user && e.isAlive())) {
-                        mob.damage(world.getDamageSources().lightningBolt(), 22.0f);
-                        mob.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 80, 3));
-                        mob.addVelocity(flatFwd.x * 0.9, 1.05, flatFwd.z * 0.9);
-                        mob.velocityModified = true;
-                    }
-                });
-            }
-        });
-    }
-
-    /**
-     * SKILL 3 (Sneak + Right-Click): 终极奥义 · 无想天罚 · 断空雷狱 (Musou no Raijin)
-     * Full 3-phase anime ultimate with GPU 3D Hexagram Circle, Overhead Dimensional Sky Rift,
-     * Colossal 3D Purple-White Space-Splitting Slash, SlashBlade Cross-Slash Storm, and 32-Block Orbital Thunder Pillar!
-     */
-    private void castMusouNoRaijin(ServerWorld world, PlayerEntity user) {
+    private void castDomainExpansion(ServerWorld world, PlayerEntity user) {
         grantBriefStormShield(user, 100);
         user.fallDistance = 0.0f;
 
         final double cx = user.getX();
         final double cy = user.getY();
         final double cz = user.getZ();
-        final Vec3d look = user.getRotationVec(1.0f).normalize();
-        final Vec3d flatFwd = new Vec3d(look.x, 0, look.z).lengthSquared() > 0.01
-                ? new Vec3d(look.x, 0, look.z).normalize()
-                : new Vec3d(1, 0, 0);
+        final Vec3d center = new Vec3d(cx, cy, cz);
 
-        // Darken the heavens with a dramatic thunderstorm!
-        world.setWeather(0, 160, true, true);
+        // Darken the heavens with a dramatic roaring thunderstorm!
+        world.setWeather(0, 380, true, true);
 
-        // Hero levitation hover
-        user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 85, 0, true, false, false));
-        user.setVelocity(0, 0.62, 0);
-        user.velocityModified = true;
-
+        // Register active Domain (grants domain flight & continuous guaranteed-hit strikes!)
         if (user instanceof ServerPlayerEntity sp) {
-            sp.sendMessage(Text.translatable("message.thunderblade.cataclysm").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD), true);
+            DomainManager.activateDomain(world, sp);
+            sendFullScreenTitle(
+                    world, center, 90.0,
+                    Text.literal("⚡ 领 域 展 开 ⚡").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD),
+                    Text.literal("「 终 焉 雷 狱 · 天 穹 裁 决 」").formatted(Formatting.AQUA, Formatting.BOLD),
+                    4, 38, 16
+            );
+            sp.sendMessage(Text.translatable("message.thunderblade.domain_open").formatted(Formatting.LIGHT_PURPLE, Formatting.BOLD), true);
         }
 
-        // === PHASE 1 (0.0s - 0.65s): 天幕裂变 (FOV Charge Pull-In + 3D Hexagram + 3D Sky Rift!) ===
-        ThunderVfxPayload.sendShake(world, new Vec3d(cx, cy, cz), 0.40f, -11.0f, 52.0);
-        world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, SoundCategory.PLAYERS, 1.9f, 1.05f);
-        world.playSound(null, cx, cy, cz, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 1.8f, 1.55f);
-        world.playSound(null, cx, cy, cz, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 1.5f, 0.6f);
+        // Majestic hover lift so the caster rises into their newly expanded world!
+        user.setVelocity(0, 0.72, 0);
+        user.velocityModified = true;
 
-        ThunderVfxPayload.broadcast(world, new Vec3d(cx, cy, cz), new ThunderVfxPayload(
-                ThunderVfxPayload.TYPE_HEXAGRAM_AND_RIFT,
+        // Stage 1 (Tick 0): Charge vacuum + sound layers + launch the 72-block expanding 3D Domain Dome!
+        ThunderVfxPayload.sendShake(world, center, 0.55f, -12.0f, 96.0);
+        world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, SoundCategory.PLAYERS, 2.4f, 0.85f);
+        world.playSound(null, cx, cy, cz, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 2.4f, 1.35f);
+        world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 1.8f, 0.9f);
+
+        ThunderVfxPayload.broadcast(world, center, new ThunderVfxPayload(
+                ThunderVfxPayload.TYPE_DOMAIN_DOME,
                 cx, cy, cz, 0, 0, 0,
-                9.8f, 48, COL_VIOLET, RNG.nextLong()
+                DomainManager.DOMAIN_RADIUS, DomainManager.DOMAIN_DURATION_TICKS, COL_VIOLET, RNG.nextLong()
         ));
-        world.spawnParticles(ParticleTypes.FLASH, cx, cy + 2.0, cz, 3, 1.0, 1.0, 1.0, 0.0);
+        ThunderVfxPayload.broadcast(world, center, new ThunderVfxPayload(
+                ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
+                cx, cy + 0.3, cz, 0, 0, 0,
+                DomainManager.DOMAIN_RADIUS, 24, COL_CYAN, RNG.nextLong()
+        ));
+        world.spawnParticles(ParticleTypes.FLASH, cx, cy + 2.5, cz, 5, 1.8, 1.8, 1.8, 0.0);
 
-        // === PHASE 2 (0.65s / Tick 13): 无想的一刀 · 断空巨刃 (COLOSSAL 3D SPACE-SPLITTING SLASH!) ===
-        ThunderScheduler.schedule(13, () -> {
-            grantBriefStormShield(user, 70);
-            Vec3d slashOrigin = new Vec3d(cx, cy + 1.5, cz);
+        // Stage 2 (Tick 8): Barrier snaps fully open — massive FOV expansion + 12 perimeter thunder strikes!
+        ThunderScheduler.schedule(8, () -> {
+            ThunderVfxPayload.sendShake(world, center, 0.92f, 20.0f, 110.0);
+            world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 2.6f, 0.72f);
+            world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 3.0f, 0.75f);
 
-            // MASSIVE FOV SNAP + HEAVY CAMERA SHAKE!
-            ThunderVfxPayload.sendShake(world, slashOrigin, 0.96f, 22.0f, 64.0);
-            world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 2.2f, 0.8f);
-            world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.4f, 0.85f);
-            world.playSound(null, cx, cy, cz, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 1.5f, 1.15f);
-
-            // Triple-layered colossal purple-cyan-gold 3D crescent slashes!
-            ThunderVfxPayload.broadcast(world, slashOrigin, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_CRESCENT_SLASH,
-                    slashOrigin.x, slashOrigin.y, slashOrigin.z, flatFwd.x, look.y * 0.25, flatFwd.z,
-                    7.2f, 22, COL_VIOLET, 101L
-            ));
-            ThunderVfxPayload.broadcast(world, slashOrigin, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_CRESCENT_SLASH,
-                    slashOrigin.x, slashOrigin.y, slashOrigin.z, flatFwd.x, look.y * 0.25, flatFwd.z,
-                    6.4f, 20, COL_CYAN, 202L
-            ));
-            ThunderVfxPayload.broadcast(world, slashOrigin, new ThunderVfxPayload(
+            ThunderVfxPayload.broadcast(world, center, new ThunderVfxPayload(
                     ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
-                    cx, cy + 0.2, cz, 0, 0, 0,
-                    15.0f, 20, COL_VIOLET, RNG.nextLong()
+                    cx, cy + 0.5, cz, 0, 0, 0,
+                    DomainManager.DOMAIN_RADIUS * 1.05f, 22, COL_GOLD, RNG.nextLong()
             ));
 
-            // Carve a sweeping slash path forward & launch debris!
-            for (int d = 4; d <= 20; d += 4) {
-                Vec3d p = slashOrigin.add(flatFwd.multiply(d));
-                carveCanyonCell(world, p, 3);
-                ThunderEffects.spawnLightning(world, p.x, p.y, p.z, user);
-                if (d % 8 == 0) {
-                    ThunderEffects.launchFlyingDebris(world, p, 4, 8);
-                    world.createExplosion(user, p.x, p.y, p.z, 3.8f, true, World.ExplosionSourceType.TNT);
-                }
-            }
-        });
-
-        // === PHASE 3A (1.15s / Tick 23): 次元雷狱 · 16重交错次元斩 + 环绕天雷 ===
-        ThunderScheduler.schedule(23, () -> {
-            grantBriefStormShield(user, 60);
-            Vec3d focus = new Vec3d(cx + flatFwd.x * 10.5, cy + 1.5, cz + flatFwd.z * 10.5);
-
-            ThunderVfxPayload.sendShake(world, focus, 0.72f, 10.0f, 60.0);
-            world.playSound(null, focus.x, focus.y, focus.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.2f, 1.15f);
-
-            // SlashBlade-style 16 crisscrossing glowing 3D dimensional razor lines!
-            ThunderVfxPayload.broadcast(world, focus, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_CROSS_SLASH_STORM,
-                    focus.x, focus.y + 1.5, focus.z, 0, 0, 0,
-                    8.5f, 18, COL_VIOLET, RNG.nextLong()
-            ));
-            ThunderVfxPayload.broadcast(world, focus, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_CROSS_SLASH_STORM,
-                    focus.x, focus.y + 1.5, focus.z, 0, 0, 0,
-                    7.2f, 16, COL_CYAN, RNG.nextLong()
-            ));
-
-            // 8 real sky bolts + 3D branching lightning arcs pouring from the sky rift!
+            // 8 dramatic real lightning bolts around the inner ring + push/damage nearby enemies
             for (int i = 0; i < 8; i++) {
                 double a = (Math.PI * 2.0 * i) / 8.0;
-                double sx = focus.x + Math.cos(a) * 6.5;
-                double sz = focus.z + Math.sin(a) * 6.5;
-                ThunderEffects.spawnLightning(world, sx, cy, sz, user);
-                ThunderVfxPayload.broadcast(world, focus, new ThunderVfxPayload(
-                        ThunderVfxPayload.TYPE_LIGHTNING_ARC,
-                        cx, cy + 16.0, cz, sx, cy, sz,
-                        0.26f, 14, i % 2 == 0 ? COL_VIOLET : COL_CYAN, RNG.nextLong()
-                ));
+                double bx = cx + Math.cos(a) * 14.0;
+                double bz = cz + Math.sin(a) * 14.0;
+                ThunderEffects.spawnLightning(world, bx, cy, bz, user);
             }
-        });
 
-        // === PHASE 3B (1.65s / Tick 33): 终结天罚 · 32格通天雷电光柱 + 毁天灭地大爆破! ===
-        ThunderScheduler.schedule(33, () -> {
-            grantBriefStormShield(user, 50);
-            double fx = cx + flatFwd.x * 10.5;
-            double fz = cz + flatFwd.z * 10.5;
-            Vec3d groundZero = new Vec3d(fx, cy, fz);
-
-            ThunderVfxPayload.sendShake(world, groundZero, 1.0f, 18.0f, 72.0);
-            world.playSound(null, fx, cy, fz, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 2.5f, 0.65f);
-            world.playSound(null, fx, cy, fz, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 2.5f, 0.65f);
-            world.playSound(null, fx, cy, fz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.8f, 0.7f);
-
-            // Colossal 32-block GPU 3D Orbital Thunder Pillar!
-            ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_ORBITAL_BEAM,
-                    fx, cy - 2.0, fz, 0, 34.0, 0,
-                    2.4f, 26, COL_CYAN, RNG.nextLong()
-            ));
-            // Dual concentric shockwave rings sweeping 18 blocks!
-            ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
-                    fx, cy + 0.2, fz, 0, 0, 0,
-                    18.0f, 22, COL_GOLD, RNG.nextLong()
-            ));
-            ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
-                    fx, cy + 0.6, fz, 0, 0, 0,
-                    13.0f, 20, COL_VIOLET, RNG.nextLong()
-            ));
-
-            // 5 simultaneous real bolts + massive crater explosion + flying boulders!
-            for (int k = 0; k < 5; k++) {
-                ThunderEffects.spawnLightning(world, fx + (RNG.nextDouble() - 0.5) * 3.2, cy, fz + (RNG.nextDouble() - 0.5) * 3.2, user);
-            }
-            ThunderEffects.launchFlyingDebris(world, groundZero, 6, 16);
-            world.createExplosion(user, fx, cy, fz, 5.6f, true, World.ExplosionSourceType.TNT);
-            world.spawnParticles(ParticleTypes.FLASH, fx, cy + 3.0, fz, 5, 2.5, 2.5, 2.5, 0.0);
-            world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, fx, cy + 1.5, fz, 3, 1.5, 1.5, 1.5, 0.0);
-            world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, fx, cy + 2.5, fz, 120, 5.5, 4.0, 5.5, 0.35);
-
-            // Annihilate & launch enemies within 18 blocks!
-            Box stormBox = new Box(fx - 18.0, cy - 6.0, fz - 18.0, fx + 18.0, cy + 14.0, fz + 18.0);
-            for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, stormBox, e -> e != user && e.isAlive())) {
-                victim.damage(world.getDamageSources().lightningBolt(), 36.0f);
-                Vec3d away = victim.getPos().subtract(fx, cy, fz);
-                if (away.lengthSquared() < 0.05) away = new Vec3d(1, 0, 0);
-                Vec3d push = away.normalize().multiply(2.2).add(0, 1.3, 0);
-                victim.addVelocity(push.x, push.y, push.z);
-                victim.velocityModified = true;
+            Box knockBox = new Box(cx - 36.0, cy - 8.0, cz - 36.0, cx + 36.0, cy + 24.0, cz + 36.0);
+            for (LivingEntity mob : world.getEntitiesByClass(LivingEntity.class, knockBox, e -> e != user && e.isAlive())) {
+                mob.damage(world.getDamageSources().lightningBolt(), 24.0f);
+                mob.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 3));
+                mob.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING, 200, 0));
             }
         });
     }
 
-    private void carveCanyonCell(ServerWorld world, Vec3d center, int radius) {
-        BlockPos origin = BlockPos.ofFloored(center);
+    /**
+     * SKILL 3 (Sneak+Right-Click inside Domain OR Jump+Right-Click anytime):
+     * ☄️ 神罚 · 天基雷神陨星炮 (Orbital Thunder Extinction Cannon)
+     * Summons a 17-block rotating plasma sun 52 blocks in the sky, pulls in 10 giant lightning arcs,
+     * then fires a 96-block-tall 12-block-wide Extinction Beam that carves a 36-block-diameter meteor crater
+     * and deals 200 apocalyptic damage across a 44-block blast zone!
+     */
+    private void castOrbitalExtinctionCannon(ServerWorld world, PlayerEntity user, boolean domainOverdrive) {
+        grantBriefStormShield(user, 100);
+        user.fallDistance = 0.0f;
+
+        Vec3d target = findGroundZeroTarget(world, user, 52.0);
+        final double tx = target.x;
+        final double ty = target.y;
+        final double tz = target.z;
+        final Vec3d groundZero = new Vec3d(tx, ty, tz);
+
+        // Darken sky if not already storming
+        world.setWeather(0, 260, true, true);
+
+        // Full-screen anime boss-tier Title card!
+        sendFullScreenTitle(
+                world, groundZero, 110.0,
+                Text.literal(domainOverdrive ? "☄️ 领 域 终 结 · 神 罚 降 临 ☄️" : "☄️ 神 罚 降 临 ☄️")
+                        .formatted(Formatting.GOLD, Formatting.BOLD),
+                Text.literal("「 天 基 雷 神 陨 星 炮 · 夷 为 平 地 」").formatted(Formatting.RED, Formatting.BOLD),
+                3, 36, 16
+        );
+        if (user instanceof ServerPlayerEntity sp) {
+            sp.sendMessage(Text.translatable("message.thunderblade.extinction").formatted(Formatting.RED, Formatting.BOLD), true);
+        }
+
+        // === PHASE 1 (Tick 0 - 22, ~1.1s): SKY PLASMA SUN CHARGE (天基雷核蓄能) ===
+        ThunderVfxPayload.sendShake(world, groundZero, 0.52f, -15.0f, 115.0);
+        world.playSound(null, tx, ty + 18.0, tz, SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, SoundCategory.PLAYERS, 3.0f, 0.72f);
+        world.playSound(null, tx, ty + 18.0, tz, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.PLAYERS, 1.6f, 1.35f);
+        world.playSound(null, tx, ty, tz, SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.PLAYERS, 2.4f, 0.65f);
+
+        float orbRadius = domainOverdrive ? 9.5f : 8.2f;
+        ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
+                ThunderVfxPayload.TYPE_ORBITAL_METEOR_CHARGE,
+                tx, ty, tz,
+                0, 52.0, 0, // skyHeight = 52 blocks above ground zero!
+                orbRadius, 24, COL_GOLD, RNG.nextLong()
+        ));
+
+        // Mid-charge warning rumble at tick 12
+        ThunderScheduler.schedule(12, () -> {
+            ThunderVfxPayload.sendShake(world, groundZero, 0.65f, -10.0f, 115.0);
+            world.playSound(null, tx, ty + 10.0, tz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.8f, 1.25f);
+            world.spawnParticles(ParticleTypes.FLASH, tx, ty + 48.0, tz, 4, 3.0, 3.0, 3.0, 0.0);
+        });
+
+        // === PHASE 2 (Tick 23): APOCALYPTIC EXTINCTION IMPACT! ===
+        final int craterRadius = domainOverdrive ? 20 : 18; // 36 to 40 blocks diameter crater!
+        final int craterDepth = domainOverdrive ? 14 : 12;
+        final float nukeVfxRadius = domainOverdrive ? 48.0f : 44.0f;
+
+        ThunderScheduler.schedule(23, () -> {
+            grantBriefStormShield(user, 90);
+
+            // MAXIMUM CAMERA SHAKE + EXPLOSIVE FOV BLAST!
+            ThunderVfxPayload.sendShake(world, groundZero, 1.0f, 26.0f, 130.0);
+
+            // 5-Layer Apocalyptic Sound Design!
+            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 2.6f, 0.65f);
+            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.PLAYERS, 2.2f, 0.75f);
+            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 3.2f, 0.55f);
+            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 3.2f, 0.55f);
+            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 3.6f, 0.62f);
+
+            // Colossal 96-block Extinction Beam + 3 nested 44-block 3D Nuke Shockwave Spheres!
+            ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
+                    ThunderVfxPayload.TYPE_NUKE_SPHERE_DETONATION,
+                    tx, ty, tz, 0, 0, 0,
+                    nukeVfxRadius, 46, COL_CYAN, RNG.nextLong()
+            ));
+            ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
+                    ThunderVfxPayload.TYPE_CROSS_SLASH_STORM,
+                    tx, ty + 6.0, tz, 0, 0, 0,
+                    20.0f, 28, COL_GOLD, RNG.nextLong()
+            ));
+
+            // Launch 34 real flying terrain boulders BEFORE carving so real grass/stone flies into the sky!
+            ThunderEffects.launchFlyingDebris(world, groundZero, 12, 34);
+
+            // Fast, mobile-friendly, zero-item-lag 36-40 block diameter Meteor Crater!
+            carveMeteorCrater(world, BlockPos.ofFloored(tx, ty, tz), craterRadius, craterDepth);
+
+            // Center + 6 perimeter real explosions for dramatic smoke, fire & knockback
+            world.createExplosion(user, tx, ty + 1.0, tz, 5.2f, true, World.ExplosionSourceType.TNT);
+            for (int i = 0; i < 6; i++) {
+                double a = (Math.PI * 2.0 * i) / 6.0;
+                double ex = tx + Math.cos(a) * (craterRadius * 0.58);
+                double ez = tz + Math.sin(a) * (craterRadius * 0.58);
+                world.createExplosion(user, ex, ty, ez, 4.2f, true, World.ExplosionSourceType.TNT);
+            }
+
+            // 10 real sky LightningEntity bolts hammering the blast zone!
+            for (int k = 0; k < 10; k++) {
+                double a = (Math.PI * 2.0 * k) / 10.0;
+                double dist = 2.0 + RNG.nextDouble() * (craterRadius * 0.85);
+                ThunderEffects.spawnLightning(world, tx + Math.cos(a) * dist, ty, tz + Math.sin(a) * dist, user);
+            }
+
+            world.spawnParticles(ParticleTypes.FLASH, tx, ty + 6.0, tz, 10, 5.0, 5.0, 5.0, 0.0);
+            world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, tx, ty + 3.0, tz, 8, 5.5, 3.0, 5.5, 0.0);
+            world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, tx, ty + 5.0, tz, 180, 12.0, 8.0, 12.0, 0.45);
+
+            // Annihilate everything within 44 blocks with 200.0f apocalyptic lightning damage!
+            double dmgR = domainOverdrive ? 48.0 : 44.0;
+            Box blastBox = new Box(tx - dmgR, ty - 18.0, tz - dmgR, tx + dmgR, ty + 36.0, tz + dmgR);
+            for (LivingEntity victim : world.getEntitiesByClass(LivingEntity.class, blastBox, e -> e != user && e.isAlive())) {
+                double dist = victim.getPos().distanceTo(groundZero);
+                if (dist > dmgR) continue;
+                float falloff = (float) Math.max(0.35, 1.0 - (dist / dmgR) * 0.65);
+                victim.damage(world.getDamageSources().lightningBolt(), 200.0f * falloff);
+                victim.setOnFireFor(8);
+                Vec3d away = victim.getPos().subtract(groundZero);
+                if (away.lengthSquared() < 0.05) away = new Vec3d(1, 0, 0);
+                Vec3d push = away.normalize().multiply(3.2 * falloff).add(0, 1.9 * falloff, 0);
+                victim.addVelocity(push.x, push.y, push.z);
+                victim.velocityModified = true;
+            }
+        });
+
+        // Secondary aftershock rumble & shockwave 12 ticks later!
+        ThunderScheduler.schedule(35, () -> {
+            ThunderVfxPayload.sendShake(world, groundZero, 0.68f, 10.0f, 115.0);
+            world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 3.0f, 0.58f);
+            ThunderVfxPayload.broadcast(world, groundZero, new ThunderVfxPayload(
+                    ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
+                    tx, ty + 0.4, tz, 0, 0, 0,
+                    nukeVfxRadius * 1.15f, 22, COL_VIOLET, RNG.nextLong()
+            ));
+        });
+    }
+
+    /**
+     * Picks the exact ground-zero coordinates along the player's gaze (up to maxDist blocks).
+     * If aiming into open sky, projects forward and snaps down to the terrain surface so the orbital cannon always hits the earth!
+     */
+    private Vec3d findGroundZeroTarget(ServerWorld world, PlayerEntity user, double maxDist) {
+        Vec3d eye = user.getEyePos();
+        Vec3d look = user.getRotationVec(1.0f).normalize();
+        Vec3d far = eye.add(look.multiply(maxDist));
+
+        HitResult hit = world.raycast(new RaycastContext(
+                eye, far,
+                RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.ANY,
+                user
+        ));
+        if (hit.getType() != HitResult.Type.MISS) {
+            return hit.getPos();
+        }
+
+        // Aiming above horizon: project 32 blocks forward horizontally and snap to surface height
+        Vec3d flatFwd = new Vec3d(look.x, 0, look.z);
+        if (flatFwd.lengthSquared() < 0.01) flatFwd = new Vec3d(1, 0, 0);
+        else flatFwd = flatFwd.normalize();
+
+        double px = user.getX() + flatFwd.x * 32.0;
+        double pz = user.getZ() + flatFwd.z * 32.0;
+        int surfaceY = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(px), (int) Math.floor(pz));
+        return new Vec3d(px, surfaceY, pz);
+    }
+
+    /**
+     * Carves an organic, bowl-shaped 36-40 block diameter meteor crater at ultra-high speed with ZERO item-drop lag!
+     * Preserves bedrock, obsidian, fluids, and chests/block entities; scorches the crater floor with magma & fire.
+     */
+    private void carveMeteorCrater(ServerWorld world, BlockPos center, int radius, int depth) {
+        BlockPos.Mutable mutable = new BlockPos.Mutable();
+        double invR2 = 1.0 / (radius * radius);
+        double invD2 = 1.0 / (depth * depth);
+
         for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -2; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (dx * dx + dy * dy + dz * dz > radius * radius + 1) continue;
-                    BlockPos pos = origin.add(dx, dy, dz);
-                    BlockState state = world.getBlockState(pos);
+            for (int dz = -radius; dz <= radius; dz++) {
+                double horizNorm = (dx * dx + dz * dz) * invR2;
+                if (horizNorm > 1.08) continue;
+
+                // Subtle deterministic organic irregularity so the rim looks like a real meteor impact!
+                double angleNoise = Math.sin(dx * 0.45) * Math.cos(dz * 0.45) * 0.09;
+                double effectiveHoriz = horizNorm + angleNoise;
+                if (effectiveHoriz > 1.0) continue;
+
+                // Clear upward sky column too (shatters trees, hills, towers above ground zero!)
+                int maxUp = (int) Math.ceil((1.0 - effectiveHoriz) * (radius * 0.9));
+                int minDown = -(int) Math.ceil(Math.sqrt(Math.max(0.0, 1.0 - effectiveHoriz)) * depth);
+
+                for (int dy = minDown; dy <= maxUp; dy++) {
+                    if (dy < 0) {
+                        double ellip = effectiveHoriz + (dy * dy) * invD2;
+                        if (ellip > 1.0) continue;
+                    }
+                    mutable.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
+                    if (mutable.getY() <= world.getBottomY() + 1) continue;
+
+                    BlockState state = world.getBlockState(mutable);
                     if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) continue;
-                    float hardness = state.getHardness(world, pos);
-                    if (hardness >= 0.0f && hardness < 50.0f) {
-                        world.breakBlock(pos, false);
+                    float hardness = state.getHardness(world, mutable);
+                    if (hardness < 0.0f || hardness >= 50.0f) continue; // Keep bedrock / obsidian
+
+                    world.setBlockState(mutable, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+                }
+
+                // Scorch crater floor with sparse glowing Magma & Fire patches!
+                if (effectiveHoriz < 0.82 && RNG.nextFloat() < 0.14f) {
+                    mutable.set(center.getX() + dx, center.getY() + minDown - 1, center.getZ() + dz);
+                    BlockState floor = world.getBlockState(mutable);
+                    if (!floor.isAir() && floor.getFluidState().isEmpty() && !floor.hasBlockEntity()) {
+                        float h = floor.getHardness(world, mutable);
+                        if (h >= 0.0f && h < 50.0f) {
+                            if (RNG.nextFloat() < 0.45f) {
+                                world.setBlockState(mutable, Blocks.MAGMA_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+                            }
+                            mutable.set(center.getX() + dx, center.getY() + minDown, center.getZ() + dz);
+                            if (world.getBlockState(mutable).isAir()) {
+                                world.setBlockState(mutable, Blocks.FIRE.getDefaultState(), Block.NOTIFY_LISTENERS);
+                            }
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    private void sendFullScreenTitle(ServerWorld world, Vec3d origin, double range,
+                                     Text title, Text subtitle, int fadeIn, int stay, int fadeOut) {
+        double rangeSq = range * range;
+        for (ServerPlayerEntity sp : world.getPlayers()) {
+            if (sp.squaredDistanceTo(origin) <= rangeSq) {
+                sp.networkHandler.sendPacket(new TitleFadeS2CPacket(fadeIn, stay, fadeOut));
+                sp.networkHandler.sendPacket(new TitleS2CPacket(title));
+                sp.networkHandler.sendPacket(new SubtitleS2CPacket(subtitle));
             }
         }
     }
