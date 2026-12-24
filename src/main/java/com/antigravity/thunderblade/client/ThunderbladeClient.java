@@ -16,11 +16,15 @@ public class ThunderbladeClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!client.isPaused() && client.world != null) {
+                ClientWingsController.tick();
                 ClientVfxRenderer.tick();
             }
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientVfxRenderer.clear());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ClientWingsController.reset();
+            ClientVfxRenderer.clear();
+        });
 
         WorldRenderEvents.AFTER_ENTITIES.register(ClientVfxRenderer::render);
     }

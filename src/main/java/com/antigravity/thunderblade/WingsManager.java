@@ -1,7 +1,12 @@
 package com.antigravity.thunderblade;
 
 import com.antigravity.thunderblade.network.ThunderVfxPayload;
+import com.antigravity.thunderblade.network.WingsControlPayload;
+import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.damage.DamageTypes;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
@@ -15,187 +20,139 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
 import java.util.Random;
-import java.util.UUID;
 
 /**
- * Manages Han Li's Wind-Thunder Wings (风雷翅) flight physics, blazing supersonic flySpeed scaling,
- * Mach Sonic Boom Rings, and clean restoration of player abilities when unequipped.
+ * v6.0 Server-side manager for Han Li's Wind-Thunder Wings (《凡人修仙传》风雷翅):
+ * - Registers native Fabric EntityElytraEvents.CUSTOM for true horizontal Elytra flight posture!
+ * - Intercepts FALL & FLY_INTO_WALL damage so Mach 3 dives & landings never hurt the player!
+ * - Broadcasts colossal 12-block 3D Sonic Boom Rings & 3-layer explosive sonic boom sounds!
  */
 public final class WingsManager {
     private static final Random RNG = new Random();
-    private static final float VANILLA_FLY_SPEED = 0.05f;
-    private static final float WINGS_CRUISE_SPEED = 0.16f;    // 3.2x vanilla creative flight!
-    private static final float WINGS_OVERDRIVE_SPEED = 0.36f; // 7.2x vanilla speed — true Supersonic Wind-Thunder Surge!
-
     private static final int COL_JADE = 0x00F5B8;
     private static final int COL_GOLD = 0xFFD93D;
-    private static final int COL_VIOLET = 0x9D4EDD;
-
-    private static final Map<UUID, WingState> ACTIVE_WEARERS = new HashMap<>();
+    private static final int COL_CYAN = 0x00F0FF;
 
     private WingsManager() {}
-
-    private static final class WingState {
-        final boolean hadAllowFlying;
-        boolean wasOverdrive;
-        boolean wasFlying;
-        int tickCounter;
-
-        WingState(boolean hadAllowFlying) {
-            this.hadAllowFlying = hadAllowFlying;
-            this.wasOverdrive = false;
-            this.wasFlying = false;
-            this.tickCounter = 0;
-        }
-    }
 
     public static boolean isWearingWings(PlayerEntity player) {
         return player != null && player.getEquippedStack(EquipmentSlot.CHEST).isOf(ThunderbladeMod.WIND_THUNDER_WINGS);
     }
 
+    public static void init() {
+        // 1. Native Fabric Custom Elytra Hook — enables true horizontal Elytra flight posture (isFallFlying)!
+        EntityElytraEvents.CUSTOM.register((entity, tickElytra) ->
+                entity instanceof PlayerEntity p && isWearingWings(p)
+        );
+
+        // 2. 100% immunity to Fall Damage & High-Speed Wall-Crash Damage while wearing Wind-Thunder Wings!
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (entity instanceof PlayerEntity p && isWearingWings(p)) {
+                if (source.isOf(DamageTypes.FALL) || source.isOf(DamageTypes.FLY_INTO_WALL)) {
+                    return false;
+                }
+            }
+            return true;
+        });
+
+        // 3. Handle C2S Takeoff, Mach Sonic Boom, and Creative-to-Elytra instant launch packets!
+        ServerPlayNetworking.registerGlobalReceiver(WingsControlPayload.ID, (payload, context) -> {
+            ServerPlayerEntity player = context.player();
+            context.server().execute(() -> {
+                if (!isWearingWings(player)) return;
+                ServerWorld world = player.getServerWorld();
+                Vec3d pos = player.getPos().add(0, 0.8, 0);
+                Vec3d dir = new Vec3d(payload.vx(), payload.vy(), payload.vz());
+                if (dir.lengthSquared() < 1e-4) dir = player.getRotationVec(1.0f);
+                dir = dir.normalize();
+
+                switch (payload.eventType()) {
+                    case WingsControlPayload.EVENT_CREATIVE_SWITCH -> {
+                        if (player.getAbilities().flying) {
+                            player.getAbilities().flying = false;
+                            player.sendAbilitiesUpdate();
+                        }
+                        player.startFallFlying();
+                        player.setVelocity(dir.multiply(1.45).add(0, 0.55, 0));
+                        player.velocityModified = true;
+                        triggerTakeoffEffects(world, player, pos, dir);
+                    }
+                    case WingsControlPayload.EVENT_TAKEOFF_LAUNCH -> {
+                        triggerTakeoffEffects(world, player, pos, dir);
+                    }
+                    case WingsControlPayload.EVENT_SONIC_BOOM -> {
+                        triggerSonicBoomEffects(world, player, pos, dir);
+                    }
+                }
+            });
+        });
+    }
+
+    private static void triggerTakeoffEffects(ServerWorld world, ServerPlayerEntity player, Vec3d pos, Vec3d dir) {
+        ThunderVfxPayload.broadcast(world, pos, new ThunderVfxPayload(
+                ThunderVfxPayload.TYPE_SONIC_RING,
+                pos.x, pos.y, pos.z, dir.x, dir.y, dir.z,
+                8.5f, 16, COL_JADE, RNG.nextLong()
+        ));
+        world.spawnParticles(ParticleTypes.CLOUD, pos.x, pos.y, pos.z, 18, 0.9, 0.6, 0.9, 0.12);
+        world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 28, 1.2, 0.8, 1.2, 0.25);
+        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, SoundCategory.PLAYERS, 1.5f, 1.25f);
+        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 1.1f, 1.55f);
+        player.sendMessage(Text.translatable("message.thunderblade.wings_takeoff").formatted(Formatting.AQUA, Formatting.BOLD), true);
+    }
+
+    private static void triggerSonicBoomEffects(ServerWorld world, ServerPlayerEntity player, Vec3d pos, Vec3d dir) {
+        // COLOSSAL 12.5-block 3D Mach Sonic Boom Shockwave Ring!
+        ThunderVfxPayload.broadcast(world, pos, new ThunderVfxPayload(
+                ThunderVfxPayload.TYPE_SONIC_RING,
+                pos.x, pos.y, pos.z, dir.x, dir.y, dir.z,
+                12.5f, 18, RNG.nextBoolean() ? COL_GOLD : COL_CYAN, RNG.nextLong()
+        ));
+        // Secondary trailing emerald Mach ring!
+        Vec3d behind = pos.subtract(dir.multiply(2.4));
+        ThunderVfxPayload.broadcast(world, behind, new ThunderVfxPayload(
+                ThunderVfxPayload.TYPE_SONIC_RING,
+                behind.x, behind.y, behind.z, dir.x, dir.y, dir.z,
+                9.5f, 16, COL_JADE, RNG.nextLong()
+        ));
+
+        // Explosive 3-Layer Sonic Boom Audio!
+        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 2.2f, 1.35f);
+        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 2.0f, 1.25f);
+        world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 1.2f, 1.35f);
+
+        world.spawnParticles(ParticleTypes.FLASH, pos.x, pos.y, pos.z, 2, 0.4, 0.4, 0.4, 0.0);
+        world.spawnParticles(ParticleTypes.CLOUD, pos.x, pos.y, pos.z, 26, 1.8, 1.4, 1.8, 0.18);
+        world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 45, 2.0, 1.6, 2.0, 0.35);
+
+        player.sendMessage(Text.translatable("message.thunderblade.wings_sonic_boom").formatted(Formatting.GOLD, Formatting.BOLD), true);
+    }
+
     public static void tick(MinecraftServer server) {
+        long time = server.getTicks();
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            UUID id = player.getUuid();
-            boolean wearing = isWearingWings(player);
+            if (!isWearingWings(player)) continue;
 
-            if (wearing) {
-                WingState state = ACTIVE_WEARERS.computeIfAbsent(id, k -> new WingState(
-                        player.isCreative() || player.isSpectator() || player.getAbilities().allowFlying
-                ));
-                state.tickCounter++;
-                handleWearingTick(player, state);
-            } else if (ACTIVE_WEARERS.containsKey(id)) {
-                WingState removed = ACTIVE_WEARERS.remove(id);
-                restoreAbilities(player, removed);
+            player.fallDistance = 0.0f;
+
+            // Cultivator buffs: Jump Boost II makes jumping from flat ground into true Elytra flight effortless!
+            if (time % 20 == 0) {
+                player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 50, 1, true, false, false));
+                player.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, 50, 1, true, false, false));
+                player.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 60, 0, true, false, false));
             }
-        }
 
-        // Clean up disconnected players
-        Iterator<UUID> it = ACTIVE_WEARERS.keySet().iterator();
-        while (it.hasNext()) {
-            UUID id = it.next();
-            if (server.getPlayerManager().getPlayer(id) == null) {
-                it.remove();
+            // Rich atmospheric sparks & cloud contrail particles visible to everyone during true flight!
+            if (player.isFallFlying() && time % 2 == 0) {
+                ServerWorld world = player.getServerWorld();
+                Vec3d p = player.getPos().add(0, 0.5, 0);
+                world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 8, 0.9, 0.6, 0.9, 0.14);
+                world.spawnParticles(ParticleTypes.CLOUD, p.x, p.y, p.z, 3, 0.5, 0.3, 0.5, 0.03);
+                if (time % 4 == 0) {
+                    world.spawnParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 4, 0.8, 0.5, 0.8, 0.05);
+                }
             }
-        }
-    }
-
-    private static void handleWearingTick(ServerPlayerEntity player, WingState state) {
-        ServerWorld world = player.getServerWorld();
-        player.fallDistance = 0.0f;
-
-        boolean flying = player.getAbilities().flying;
-        boolean overdrive = flying && player.isSprinting();
-        float desiredFlySpeed = overdrive ? WINGS_OVERDRIVE_SPEED : WINGS_CRUISE_SPEED;
-
-        boolean needsSync = false;
-        if (!player.isCreative() && !player.isSpectator() && !player.getAbilities().allowFlying) {
-            player.getAbilities().allowFlying = true;
-            needsSync = true;
-        }
-        if (Math.abs(player.getAbilities().getFlySpeed() - desiredFlySpeed) > 0.002f) {
-            player.getAbilities().setFlySpeed(desiredFlySpeed);
-            needsSync = true;
-        }
-        if (needsSync) {
-            player.sendAbilitiesUpdate();
-        }
-
-        // Cultivator ground & air passive buffs
-        if (state.tickCounter % 20 == 0) {
-            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 50, 2, true, false, false));
-            player.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, 50, 1, true, false, false));
-            player.addStatusEffect(new StatusEffectInstance(StatusEffects.FIRE_RESISTANCE, 60, 0, true, false, false));
-        }
-
-        // Takeoff chime & wing-gust burst!
-        if (flying && !state.wasFlying) {
-            Vec3d p = player.getPos();
-            ThunderVfxPayload.broadcast(world, p, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_SHOCKWAVE_RING,
-                    p.x, p.y + 0.15, p.z, 0, 0, 0,
-                    5.0f, 12, COL_JADE, RNG.nextLong()
-            ));
-            world.playSound(null, p.x, p.y, p.z, SoundEvents.ENTITY_ENDER_DRAGON_FLAP, SoundCategory.PLAYERS, 1.0f, 1.45f);
-            player.sendMessage(Text.translatable("message.thunderblade.wings_takeoff").formatted(Formatting.AQUA), true);
-        }
-        state.wasFlying = flying;
-
-        // Entering Supersonic Wind-Thunder Surge (超音速风雷遁): Explosive Mach Boom!
-        if (overdrive && !state.wasOverdrive) {
-            Vec3d pos = player.getPos().add(0, 1.0, 0);
-            Vec3d look = player.getRotationVec(1.0f).normalize();
-            ThunderVfxPayload.broadcast(world, pos, new ThunderVfxPayload(
-                    ThunderVfxPayload.TYPE_SONIC_RING,
-                    pos.x, pos.y, pos.z, look.x, look.y, look.z,
-                    6.8f, 15, COL_GOLD, RNG.nextLong()
-            ));
-            ThunderVfxPayload.sendShake(world, pos, 0.42f, 12.0f, 36.0);
-            world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.15f, 1.75f);
-            world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.1f, 1.55f);
-            player.sendMessage(Text.translatable("message.thunderblade.wings_overdrive").formatted(Formatting.GOLD, Formatting.BOLD), true);
-        }
-        state.wasOverdrive = overdrive;
-
-        // Continuous Supersonic VFX: Tilted 3D Mach Sonic Boom Rings + Crackling Wind-Thunder Wake!
-        if (overdrive) {
-            Vec3d pos = player.getPos().add(0, 1.0, 0);
-            Vec3d dir = player.getRotationVec(1.0f).normalize();
-
-            if (state.tickCounter % 5 == 0) {
-                int col = (state.tickCounter % 10 == 0) ? COL_GOLD : COL_JADE;
-                ThunderVfxPayload.broadcast(world, pos, new ThunderVfxPayload(
-                        ThunderVfxPayload.TYPE_SONIC_RING,
-                        pos.x, pos.y, pos.z, dir.x, dir.y, dir.z,
-                        5.2f, 13, col, RNG.nextLong()
-                ));
-            }
-            if (state.tickCounter % 2 == 0) {
-                world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 6, 0.7, 0.5, 0.7, 0.12);
-                world.spawnParticles(ParticleTypes.CLOUD, pos.x - dir.x * 1.2, pos.y - dir.y * 1.2, pos.z - dir.z * 1.2,
-                        2, 0.35, 0.35, 0.35, 0.03);
-            }
-            if (state.tickCounter % 12 == 0) {
-                world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_BREEZE_IDLE_AIR, SoundCategory.PLAYERS, 0.7f, 1.6f);
-                world.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT, SoundCategory.PLAYERS, 0.45f, 1.85f);
-            }
-        } else if (flying && state.tickCounter % 4 == 0) {
-            // Normal cruise flight: graceful emerald-cyan wind & electric sparkles!
-            Vec3d pos = player.getPos().add(0, 1.0, 0);
-            world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, pos.x, pos.y, pos.z, 3, 0.8, 0.5, 0.8, 0.06);
-            if (state.tickCounter % 16 == 0) {
-                Vec3d dir = player.getRotationVec(1.0f).normalize();
-                ThunderVfxPayload.broadcast(world, pos, new ThunderVfxPayload(
-                        ThunderVfxPayload.TYPE_SONIC_RING,
-                        pos.x, pos.y, pos.z, dir.x, dir.y, dir.z,
-                        3.4f, 11, COL_VIOLET, RNG.nextLong()
-                ));
-            }
-        }
-    }
-
-    private static void restoreAbilities(ServerPlayerEntity player, WingState state) {
-        boolean changed = false;
-        if (Math.abs(player.getAbilities().getFlySpeed() - VANILLA_FLY_SPEED) > 0.002f) {
-            player.getAbilities().setFlySpeed(VANILLA_FLY_SPEED);
-            changed = true;
-        }
-        boolean keepFlight = player.isCreative()
-                || player.isSpectator()
-                || state.hadAllowFlying
-                || DomainManager.hasActiveDomain(player.getUuid());
-        if (!keepFlight && player.getAbilities().allowFlying) {
-            player.getAbilities().allowFlying = false;
-            player.getAbilities().flying = false;
-            changed = true;
-            player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 100, 0, true, false, false));
-        }
-        if (changed) {
-            player.sendAbilitiesUpdate();
         }
     }
 }

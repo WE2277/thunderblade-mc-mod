@@ -1,6 +1,7 @@
 package com.antigravity.thunderblade;
 
 import com.antigravity.thunderblade.network.ThunderVfxPayload;
+import com.antigravity.thunderblade.network.WingsControlPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -47,6 +48,8 @@ public class ThunderbladeMod implements ModInitializer {
     @Override
     public void onInitialize() {
         PayloadTypeRegistry.playS2C().register(ThunderVfxPayload.ID, ThunderVfxPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(WingsControlPayload.ID, WingsControlPayload.CODEC);
+        WingsManager.init();
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> {
             entries.add(THUNDER_SWORD);
             entries.add(WIND_THUNDER_WINGS);
@@ -55,6 +58,6 @@ public class ThunderbladeMod implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(ThunderScheduler::tick);
         ServerTickEvents.END_SERVER_TICK.register(DomainManager::tick);
         ServerTickEvents.END_SERVER_TICK.register(WingsManager::tick);
-        LOGGER.info("Thunderblade v5.0 (Domain Expansion + Orbital Extinction + Wind-Thunder Wings) initialized!");
+        LOGGER.info("Thunderblade v6.0 (Domain Expansion + True Elytra Supersonic Wind-Thunder Wings) initialized!");
     }
 }

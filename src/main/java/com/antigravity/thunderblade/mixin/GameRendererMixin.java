@@ -16,8 +16,7 @@ public class GameRendererMixin {
 
     @Inject(method = "bobView", at = @At("TAIL"))
     private void thunderblade$applyCameraShake(MatrixStack matrices, float tickDelta, CallbackInfo ci) {
-        float strength = CameraShakeManager.getShakeStrength();
-        if (strength > 0.001f) {
+        if (CameraShakeManager.hasCameraTransform()) {
             matrices.translate(
                     CameraShakeManager.getOffsetX(tickDelta),
                     CameraShakeManager.getOffsetY(tickDelta),

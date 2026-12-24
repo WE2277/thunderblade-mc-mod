@@ -8,13 +8,12 @@
   "message.thunderblade.domain_open": "🌌 Domain Expanded! Press Sneak+RC again or Jump+RC to fire Orbital Extinction!",
   "message.thunderblade.domain_end": "⚡ Domain of Infinite Thunder dissipated.",
   "message.thunderblade.extinction": "☄️ ORBITAL EXTINCTION CANNON FIRED!!",
-  "item.thunderblade.wind_thunder_wings": "🌪️⚡ Wind-Thunder Wings",
-  "tooltip.thunderblade.wind_thunder_wings.lore": "Xianxia Artifact · Unfurls colossal 3D glowing jade-gold Wind-Thunder Wings",
-  "tooltip.thunderblade.wind_thunder_wings.flight": "[Chest Slot / Right-Click to Equip] Double-jump 3.2x Flight + Twin Sky-Ribbon Trails",
-  "tooltip.thunderblade.wind_thunder_wings.overdrive": "[Sprint while Flying] Supersonic Wind-Thunder Surge · 7.2x Speed + 3D Mach Rings!",
-  "tooltip.thunderblade.wind_thunder_wings.blink": "[Right-Click while Wearing] Wind-Thunder Blink · 36-Block Instant Teleport!",
-  "message.thunderblade.wings_equip": "🌪️⚡ Wind-Thunder Wings unfurled! Double-jump to fly, sprint in air for Supersonic Surge!",
-  "message.thunderblade.wings_takeoff": "⚡ Wind-Thunder Flight! Sprint while flying for 7.2x Supersonic Overdrive!",
-  "message.thunderblade.wings_overdrive": "🌪️⚡ SUPERSONIC WIND-THUNDER SURGE!!",
-  "message.thunderblade.wings_blink": "⚡ Wind-Thunder Blink!"
+  "item.thunderblade.wind_thunder_wings": "🌪️⚡ True Wind-Thunder Wings",
+  "tooltip.thunderblade.wind_thunder_wings.lore": "True Elytra Flight · 9-Block Radiant Wings + 60-Block Comet Wake + Mach Cone",
+  "tooltip.thunderblade.wind_thunder_wings.flight": "[Takeoff] Jump + Tap Jump in mid-air to catapult into powered horizontal flight (No rockets, wall-crash immune!)",
+  "tooltip.thunderblade.wind_thunder_wings.overdrive": "[Hold Jump or Sprint in Flight] Mach 3 Afterburner · 12-Block Sonic Booms!",
+  "tooltip.thunderblade.wind_thunder_wings.brake": "[Hold Sneak in Flight] Wind Air-Brake for smooth landing",
+  "message.thunderblade.wings_equip": "🌪️⚡ Wind-Thunder Wings equipped! Jump + tap Jump in midair for true supersonic flight!",
+  "message.thunderblade.wings_takeoff": "⚡ Wind-Thunder Launch! Hold JUMP or SPRINT to break the sound barrier!",
+  "message.thunderblade.wings_sonic_boom": "💥⚡ MACH BARRIER BROKEN — SONIC BOOM!!"
 }
