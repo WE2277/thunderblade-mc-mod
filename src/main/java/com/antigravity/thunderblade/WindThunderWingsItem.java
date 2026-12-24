@@ -79,16 +79,16 @@ public class WindThunderWingsItem extends Item implements Equipment {
                 user.velocityModified = true;
                 user.startFallFlying();
 
-                Vec3d pos = user.getPos().add(0, 1.0, 0);
-                ThunderVfxPayload.broadcast(serverWorld, pos, new ThunderVfxPayload(
+                Vec3d pos = user.getPos().add(0, 0.8, 0);
+                Vec3d behind = pos.subtract(launchDir.multiply(2.8));
+                ThunderVfxPayload.broadcast(serverWorld, behind, new ThunderVfxPayload(
                         ThunderVfxPayload.TYPE_SONIC_RING,
-                        pos.x, pos.y, pos.z, launchDir.x, launchDir.y, launchDir.z,
-                        11.5f, 18, COL_GOLD, RNG.nextLong()
+                        behind.x, behind.y, behind.z, launchDir.x, launchDir.y, launchDir.z,
+                        7.2f, 16, COL_GOLD, RNG.nextLong()
                 ));
-                ThunderVfxPayload.sendShake(serverWorld, pos, 0.55f, 14.0f, 40.0);
-                serverWorld.spawnParticles(ParticleTypes.FLASH, pos.x, pos.y, pos.z, 2, 0.4, 0.4, 0.4, 0.0);
-                serverWorld.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 2.0f, 1.4f);
-                serverWorld.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.8f, 1.3f);
+                ThunderVfxPayload.sendShake(serverWorld, pos, 0.35f, 10.0f, 36.0);
+                serverWorld.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.6f, 1.45f);
+                serverWorld.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.4f, 1.35f);
                 user.getItemCooldownManager().set(this, 20);
             }
             return TypedActionResult.success(held, world.isClient());

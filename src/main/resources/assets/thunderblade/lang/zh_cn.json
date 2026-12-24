@@ -8,12 +8,13 @@
   "message.thunderblade.domain_open": "🌌 领域展开！再次【潜行+右键】或【跳起右键】即可轰出神罚陨星炮！",
   "message.thunderblade.domain_end": "⚡ 领域【终焉雷狱】已消散",
   "message.thunderblade.extinction": "☄️ 神罚降临 · 天基雷神陨星炮发射！！",
-  "item.thunderblade.wind_thunder_wings": "🌪️⚡ 真·风雷翅 · 破音障雷遁神翼",
-  "tooltip.thunderblade.wind_thunder_wings.lore": "《凡人修仙传》鞘翅真飞行模板 · 9格巨翼 + 60格5层风雷彗星巨型尾迹 + 破音障马赫锥",
-  "tooltip.thunderblade.wind_thunder_wings.flight": "【起飞】穿在胸甲栏后，跳起再点跳跃立刻水平弹射起飞（无需烟花，指哪飞哪，撞墙免伤！）",
-  "tooltip.thunderblade.wind_thunder_wings.overdrive": "【飞行中长按跳跃 / 疾跑】点燃3马赫风雷加力 · 突破音障炸出12格巨大音爆环！",
-  "tooltip.thunderblade.wind_thunder_wings.brake": "【飞行中按潜行/下蹲】空中风雷气刹优雅降落（创造悬浮时点疾跑+前进也能秒切真飞行！）",
-  "message.thunderblade.wings_equip": "🌪️⚡ 真·风雷翅已穿戴！跳起来再点一次跳跃即可水平御空起飞！",
-  "message.thunderblade.wings_takeoff": "⚡ 风雷展翼！长按【跳跃键】或【疾跑】冲破音障！！",
-  "message.thunderblade.wings_sonic_boom": "💥⚡ 突破音障 · 超音速音爆！！"
+  "item.thunderblade.wind_thunder_wings": "🌪️⚡ 真·风雷翅 · 钻山雷遁神翼",
+  "tooltip.thunderblade.wind_thunder_wings.lore": "精致3.2格动态扇动风雷双翼 · 视野通透不糊脸 + 背后清透流光尾迹与音爆环",
+  "tooltip.thunderblade.wind_thunder_wings.flight": "【起飞】穿在胸甲栏后，跳起再点跳跃立刻水平御空起飞（无需烟花，撞山/落地全免伤）",
+  "tooltip.thunderblade.wind_thunder_wings.overdrive": "【飞行中长按跳跃/疾跑】3马赫冲刺 + 人形挖掘机（撞山撞地直接轰穿5.4格圆形隧道！）",
+  "tooltip.thunderblade.wind_thunder_wings.brake": "【松开冲刺】安全巡航不拆方块 · 【按住潜行】空中气刹降落",
+  "message.thunderblade.wings_equip": "🌪️⚡ 真·风雷翅已穿戴！跳起来再点跳跃御空起飞！",
+  "message.thunderblade.wings_takeoff": "⚡ 风雷展翼！长按【跳跃/疾跑】冲刺破音障 + 撞山钻洞！",
+  "message.thunderblade.wings_drill_on": "⛏️⚡ 冲刺钻山模式开启！撞山/扎地直接轰穿隧道！",
+  "message.thunderblade.wings_sonic_boom": "💥⚡ 突破音障 · 音爆！"
 }

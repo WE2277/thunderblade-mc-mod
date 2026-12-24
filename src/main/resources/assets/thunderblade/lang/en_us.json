@@ -9,11 +9,12 @@
   "message.thunderblade.domain_end": "⚡ Domain of Infinite Thunder dissipated.",
   "message.thunderblade.extinction": "☄️ ORBITAL EXTINCTION CANNON FIRED!!",
   "item.thunderblade.wind_thunder_wings": "🌪️⚡ True Wind-Thunder Wings",
-  "tooltip.thunderblade.wind_thunder_wings.lore": "True Elytra Flight · 9-Block Radiant Wings + 60-Block Comet Wake + Mach Cone",
-  "tooltip.thunderblade.wind_thunder_wings.flight": "[Takeoff] Jump + Tap Jump in mid-air to catapult into powered horizontal flight (No rockets, wall-crash immune!)",
-  "tooltip.thunderblade.wind_thunder_wings.overdrive": "[Hold Jump or Sprint in Flight] Mach 3 Afterburner · 12-Block Sonic Booms!",
-  "tooltip.thunderblade.wind_thunder_wings.brake": "[Hold Sneak in Flight] Wind Air-Brake for smooth landing",
-  "message.thunderblade.wings_equip": "🌪️⚡ Wind-Thunder Wings equipped! Jump + tap Jump in midair for true supersonic flight!",
-  "message.thunderblade.wings_takeoff": "⚡ Wind-Thunder Launch! Hold JUMP or SPRINT to break the sound barrier!",
-  "message.thunderblade.wings_sonic_boom": "💥⚡ MACH BARRIER BROKEN — SONIC BOOM!!"
+  "tooltip.thunderblade.wind_thunder_wings.lore": "Sleek 3.2-Block Flapping Wings · Crystal-Clear Visibility + Trailing Sonic Booms",
+  "tooltip.thunderblade.wind_thunder_wings.flight": "[Takeoff] Jump + tap Jump midair to soar horizontally (No rockets, wall/fall immune!)",
+  "tooltip.thunderblade.wind_thunder_wings.overdrive": "[Hold Jump/Sprint in Flight] Mach Boost + Mountain-Boring Excavator Tunnel Drill!",
+  "tooltip.thunderblade.wind_thunder_wings.brake": "[Release Boost] Safe Cruise · [Hold Sneak] Wind Air-Brake",
+  "message.thunderblade.wings_equip": "🌪️⚡ Wind-Thunder Wings equipped! Jump + tap Jump midair to fly!",
+  "message.thunderblade.wings_takeoff": "⚡ Wind-Thunder Launch! Hold JUMP or SPRINT to boost & drill through mountains!",
+  "message.thunderblade.wings_drill_on": "⛏️⚡ Supersonic Excavator Mode ON — ram mountains or ground to bore tunnels!",
+  "message.thunderblade.wings_sonic_boom": "💥⚡ SONIC BOOM!"
 }
