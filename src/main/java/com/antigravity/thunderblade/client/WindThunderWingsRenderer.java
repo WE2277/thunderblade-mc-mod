@@ -17,15 +17,14 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * v8.0 World-Space VFX companion to WindThunderWingsFeatureRenderer:
- * (The sculpted 3D textured wings themselves are now rendered by WindThunderWingsFeatureRenderer locked to Steve's back!)
- * This class renders ONLY the clean, non-obscuring wind-thunder aura accents:
- * - Subtle Golden Evil-Dispelling Lightning (辟邪神雷) micro-arcs crackling near the wingtips
- * - Sleek, crystal-clear Jade-White Wind & Imperial-Gold Lightning trailing ribbons behind the player
- * - Crisp hollow 3D Mach Sonic Boom Rings spawning cleanly behind the player
+ * v9.0 "左风右雷" (Left Wind, Right Thunder) World-Space VFX companion to our 3D Voxel Wing Model:
+ * - Left Wingtip (左风): Luminous Cyan-Green Wind Contrail Ribbon + subtle emerald-cyan wind sparks
+ * - Right Wingtip (右雷): Blazing Imperial-Gold Thunder Contrail Ribbon + crisp golden lightning sparks
+ * - Vibrant Hollow Cyan-Green & Gold Expanding Sonic Boom Rings behind the player on Mach 1 / 3 / 5!
+ * - Crystal-clear visibility in both First-Person (outer-edge Mach speed streaks ONLY) and Third-Person!
  */
 public final class WindThunderWingsRenderer {
-    private static final int MAX_TRAIL_POINTS = 34;
+    private static final int MAX_TRAIL_POINTS = 38;
     private static final Map<Integer, Deque<TrailSample>> WING_TRAILS = new HashMap<>();
 
     private WindThunderWingsRenderer() {}
@@ -61,7 +60,7 @@ public final class WindThunderWingsRenderer {
             while (it.hasNext()) {
                 TrailSample s = it.next();
                 s.age++;
-                if (s.age > 24) {
+                if (s.age > 26) {
                     it.remove();
                 }
             }
@@ -84,11 +83,11 @@ public final class WindThunderWingsRenderer {
             }
 
             WingFrame frame = computeFrame(player, 1.0f, (float) player.age);
-            Vec3d tailCenter = frame.anchor.subtract(frame.fwd.multiply(1.10));
+            Vec3d tailCenter = frame.anchor.subtract(frame.fwd.multiply(1.15));
             Deque<TrailSample> deque = WING_TRAILS.computeIfAbsent(player.getId(), k -> new ArrayDeque<>());
             if (!deque.isEmpty()) {
                 TrailSample last = deque.peekFirst();
-                if (last.center.squaredDistanceTo(tailCenter) > 18.0 * 18.0) {
+                if (last.center.squaredDistanceTo(tailCenter) > 22.0 * 22.0) {
                     deque.clear();
                 }
             }
@@ -114,7 +113,7 @@ public final class WindThunderWingsRenderer {
             if (!player.getEquippedStack(EquipmentSlot.CHEST).isOf(ThunderbladeMod.WIND_THUNDER_WINGS)) {
                 continue;
             }
-            if (player.getPos().squaredDistanceTo(cam) > 160.0 * 160.0) {
+            if (player.getPos().squaredDistanceTo(cam) > 180.0 * 180.0) {
                 continue;
             }
 
@@ -122,16 +121,17 @@ public final class WindThunderWingsRenderer {
             WingFrame frame = computeFrame(player, tickDelta, time);
 
             if (!isSelfFirstPerson) {
-                // Delicate canonical Golden Evil-Dispelling Lightning (辟邪神雷) micro-arcs dancing off the wings!
-                renderWingLightningAccents(vc, mat, cam, player, frame, time);
-                if (frame.fallFlying && frame.speed > 1.75f) {
+                // Iconic Left-Wind (Cyan) / Right-Thunder (Gold) subtle wing edge lightning accents!
+                renderAsymmetricWingAura(vc, mat, cam, player, frame, time);
+                if (frame.fallFlying && frame.speed > 2.2f) {
                     renderSubtleMachHalo(vc, mat, frame);
                 }
-            } else if (frame.fallFlying && frame.speed > 1.65f) {
+            } else if (frame.fallFlying && frame.speed > 1.85f) {
+                // Clean outer-edge Mach 5 viewport speed-warp streaks (center 80% 100% clear!)
                 renderCleanPeripheralStreaks(vc, mat, cam, player, tickDelta, time, frame.mach);
             }
 
-            renderSleekFanrenTrail(vc, mat, cam, player.getId(), time, isSelfFirstPerson);
+            renderDualToneWindThunderTrail(vc, mat, cam, player.getId(), time, isSelfFirstPerson);
         }
     }
 
@@ -143,7 +143,7 @@ public final class WindThunderWingsRenderer {
         boolean fallFlying = player.isFallFlying();
         Vec3d vel = player.getVelocity();
         float speed = (float) vel.length();
-        boolean mach = fallFlying && (speed > 1.75f || player.isSprinting());
+        boolean mach = fallFlying && (speed > 2.2f || player.isSprinting());
 
         Vec3d fwd;
         Vec3d right;
@@ -170,48 +170,55 @@ public final class WindThunderWingsRenderer {
             anchor = new Vec3d(px, py + 1.30, pz).subtract(fwd.multiply(0.24));
         }
 
-        // Approximate articulated wingtip world positions (matches the ~1.55-block per-wing FeatureRenderer span!)
-        float phase = time * (mach ? 0.56f : (fallFlying ? 0.38f : 0.11f));
-        float flapY = (float) Math.sin(phase) * (fallFlying ? 0.55f : 0.12f);
-        float span = mach ? 1.48f : (fallFlying ? 1.52f : 1.12f);
-        float backDist = mach ? 1.15f : (fallFlying ? 0.72f : 0.85f);
+        // Match our ~2.05-block per-wing 3D Voxel wingtip coordinates!
+        float phase = time * (mach ? 0.52f : (fallFlying ? 0.36f : 0.10f));
+        float flapY = (float) Math.sin(phase) * (fallFlying ? 0.72f : 0.14f);
+        float span = mach ? 1.95f : (fallFlying ? 2.02f : 1.55f);
+        float backDist = mach ? 1.35f : (fallFlying ? 0.85f : 0.90f);
 
         Vec3d back = fwd.multiply(-1.0);
-        Vec3d leftTip = anchor.add(right.multiply(-span)).add(up.multiply(0.20 + flapY)).add(back.multiply(backDist));
-        Vec3d rightTip = anchor.add(right.multiply(span)).add(up.multiply(0.20 + flapY)).add(back.multiply(backDist));
+        // Note: right vector points to Steve's RIGHT (右雷); -right points to Steve's LEFT (左风)!
+        Vec3d leftTip = anchor.add(right.multiply(-span)).add(up.multiply(0.22 + flapY)).add(back.multiply(backDist));
+        Vec3d rightTip = anchor.add(right.multiply(span)).add(up.multiply(0.22 + flapY)).add(back.multiply(backDist));
 
         return new WingFrame(anchor, fwd, right, up, leftTip, rightTip, speed, fallFlying, mach);
     }
 
     /**
-     * Delicate canonical Golden Evil-Dispelling Lightning (辟邪神雷) micro-arcs flickering cleanly along the sculpted wings!
+     * Asymmetrical "左风右雷" wing accents:
+     * - Left Wing (左风): crisp turquoise-cyan wind filament
+     * - Right Wing (右雷): blazing Imperial-Gold thunder lightning arc!
      */
-    private static void renderWingLightningAccents(VertexConsumer vc, Matrix4f mat, Vec3d cam,
-                                                   PlayerEntity player, WingFrame f, float time) {
+    private static void renderAsymmetricWingAura(VertexConsumer vc, Matrix4f mat, Vec3d cam,
+                                                 PlayerEntity player, WingFrame f, float time) {
         long step = (long) (time / 3.0f) * 43L + player.getId() * 19L;
-        float alpha = f.mach ? 0.82f : (f.fallFlying ? 0.62f : 0.42f);
-        float thick = f.mach ? 0.042f : 0.028f;
+        float alpha = f.mach ? 0.85f : (f.fallFlying ? 0.62f : 0.42f);
+        float thick = f.mach ? 0.045f : 0.028f;
 
-        // Left & Right golden lightning filaments tracing from shoulder to outer gilded tips
-        renderMiniLightning(vc, mat, cam, f.anchor.add(f.right.multiply(-0.2)), f.leftTip,
-                thick, 4, step + 11L, 1.0f, 0.86f, 0.24f, alpha);
-        renderMiniLightning(vc, mat, cam, f.anchor.add(f.right.multiply(0.2)), f.rightTip,
-                thick, 4, step + 29L, 1.0f, 0.86f, 0.24f, alpha);
+        // Left Wing (左风): Cyan-Turquoise wind arc
+        renderMiniLightning(vc, mat, cam, f.anchor.add(f.right.multiply(-0.25)), f.leftTip,
+                thick, 4, step + 11L, 0.15f, 0.96f, 0.92f, alpha);
+        // Right Wing (右雷): Blazing Imperial-Gold lightning arc!
+        renderMiniLightning(vc, mat, cam, f.anchor.add(f.right.multiply(0.25)), f.rightTip,
+                thick * 1.15f, 4, step + 29L, 1.0f, 0.84f, 0.22f, Math.min(1.0f, alpha * 1.15f));
     }
 
     private static void renderSubtleMachHalo(VertexConsumer vc, Matrix4f mat, WingFrame f) {
-        float intensity = MathHelper.clamp((f.speed - 1.75f) / 1.15f, 0.15f, 0.70f);
-        Vec3d ringPos = f.anchor.subtract(f.fwd.multiply(1.45));
-        renderOrientedRing(vc, mat, ringPos, f.fwd, 1.65f, 0.12f, 28, 0.72f, 0.96f, 0.96f, 0.36f * intensity);
-        renderOrientedRing(vc, mat, ringPos.subtract(f.fwd.multiply(0.55)), f.fwd, 2.15f, 0.10f, 28,
-                1.0f, 0.86f, 0.26f, 0.28f * intensity);
+        float intensity = MathHelper.clamp((f.speed - 2.2f) / 2.2f, 0.20f, 0.78f);
+        Vec3d ringPos = f.anchor.subtract(f.fwd.multiply(1.65));
+        renderOrientedRing(vc, mat, ringPos, f.fwd, 1.85f, 0.14f, 30, 0.22f, 0.98f, 0.88f, 0.42f * intensity);
+        renderOrientedRing(vc, mat, ringPos.subtract(f.fwd.multiply(0.65)), f.fwd, 2.45f, 0.12f, 30,
+                1.0f, 0.86f, 0.24f, 0.34f * intensity);
     }
 
     /**
-     * Sleek, canonical Fanren Wind-Thunder Wake Trail (银青裂风尾流 + 辟邪神雷金丝 — 绝不糊脸!):
+     * Iconic Dual-Tone "左风右雷" Sky Trail:
+     * - Left Wingtip -> Luminous Cyan-Green Wind Ribbon
+     * - Right Wingtip -> Blazing Imperial-Gold Thunder Ribbon
+     * - Twin Spiraling Gold & Cyan Qi Threads trailing cleanly behind the player!
      */
-    private static void renderSleekFanrenTrail(VertexConsumer vc, Matrix4f mat, Vec3d cam,
-                                               int playerId, float time, boolean isSelfFirstPerson) {
+    private static void renderDualToneWindThunderTrail(VertexConsumer vc, Matrix4f mat, Vec3d cam,
+                                                       int playerId, float time, boolean isSelfFirstPerson) {
         Deque<TrailSample> deque = WING_TRAILS.get(playerId);
         if (deque == null || deque.size() < 2) return;
 
@@ -224,10 +231,10 @@ public final class WindThunderWingsRenderer {
 
         for (TrailSample cur : deque) {
             float frac = 1.0f - ((float) idx / total);
-            float alpha = MathHelper.clamp((float) Math.pow(frac, 1.35) * 0.65f, 0.0f, 0.65f);
+            float alpha = MathHelper.clamp((float) Math.pow(frac, 1.30) * 0.72f, 0.0f, 0.72f);
 
-            double helixAng = idx * 0.65 - time * 0.42;
-            double helixR = 0.62 + (1.0 - frac) * 0.68;
+            double helixAng = idx * 0.62 - time * 0.44;
+            double helixR = 0.72 + (1.0 - frac) * 0.75;
             Vec3d h1 = cur.center
                     .add(cur.rightAxis.multiply(Math.cos(helixAng) * helixR))
                     .add(cur.upAxis.multiply(Math.sin(helixAng) * helixR));
@@ -245,35 +252,36 @@ public final class WindThunderWingsRenderer {
                     continue;
                 }
 
-                // Canonical Fanren palette: Silver-Azure Wind (银青裂风) + Imperial Gold Lightning (辟邪神雷)!
-                float wr = 0.45f, wg = 0.94f, wb = 0.94f;
-                float gr = 1.0f, gg = 0.84f, gb = 0.24f;
+                // Left Wind Cyan-Green & Right Thunder Imperial Gold!
+                float wr = 0.12f, wg = 0.96f, wb = 0.88f;
+                float gr = 1.0f,  gg = 0.84f, gb = 0.22f;
 
-                // 1. Sleek central silver-azure wind stream
-                float coreW = (cur.mach ? 0.20f : 0.12f) * frac;
-                addBillboardSegment(vc, mat, cam, prev.center, cur.center, coreW, wr, wg, wb, alpha * 0.36f);
-                addBillboardSegment(vc, mat, cam, prev.center, cur.center, coreW * 0.40f, 0.96f, 0.99f, 1.0f, alpha * 0.62f);
+                // 1. Sleek central white-cyan wind slipstream
+                float coreW = (cur.mach ? 0.22f : 0.12f) * frac;
+                addBillboardSegment(vc, mat, cam, prev.center, cur.center, coreW, wr, wg, wb, alpha * 0.34f);
+                addBillboardSegment(vc, mat, cam, prev.center, cur.center, coreW * 0.40f, 0.96f, 1.0f, 1.0f, alpha * 0.62f);
 
-                // 2. Crisp twin wingtip azure-gold contrails
-                float tipW = (cur.mach ? 0.19f : 0.12f) * frac;
-                addBillboardSegment(vc, mat, cam, prev.leftTip, cur.leftTip, tipW, cur.mach ? gr : wr, cur.mach ? gg : wg, cur.mach ? gb : wb, alpha * 0.58f);
-                addBillboardSegment(vc, mat, cam, prev.leftTip, cur.leftTip, tipW * 0.38f, 0.98f, 1.0f, 1.0f, alpha * 0.80f);
+                // 2. LEFT WINGTIP (左风): Vibrant Cyan-Green Wind Ribbon!
+                float tipW = (cur.mach ? 0.24f : 0.15f) * frac;
+                addBillboardSegment(vc, mat, cam, prev.leftTip, cur.leftTip, tipW, wr, wg, wb, alpha * 0.68f);
+                addBillboardSegment(vc, mat, cam, prev.leftTip, cur.leftTip, tipW * 0.38f, 0.92f, 1.0f, 0.98f, alpha * 0.86f);
 
-                addBillboardSegment(vc, mat, cam, prev.rightTip, cur.rightTip, tipW, cur.mach ? gr : wr, cur.mach ? gg : wg, cur.mach ? gb : wb, alpha * 0.58f);
-                addBillboardSegment(vc, mat, cam, prev.rightTip, cur.rightTip, tipW * 0.38f, 0.98f, 1.0f, 1.0f, alpha * 0.80f);
+                // 3. RIGHT WINGTIP (右雷): Blazing Imperial-Gold Thunder Ribbon!
+                addBillboardSegment(vc, mat, cam, prev.rightTip, cur.rightTip, tipW, gr, gg, gb, alpha * 0.72f);
+                addBillboardSegment(vc, mat, cam, prev.rightTip, cur.rightTip, tipW * 0.38f, 1.0f, 0.98f, 0.88f, alpha * 0.88f);
 
-                // 3. Double-helix Gold Lightning & Azure Wind Qi threads spiraling cleanly behind!
+                // 4. Twin Gold & Cyan Qi Spiral Threads!
                 if (prevHelix1 != null && prevHelix2 != null) {
-                    float hW = (cur.mach ? 0.10f : 0.065f) * frac;
+                    float hW = (cur.mach ? 0.11f : 0.07f) * frac;
                     addBillboardSegment(vc, mat, cam, prevHelix1, h1, hW, gr, gg, gb, alpha * 0.65f);
-                    addBillboardSegment(vc, mat, cam, prevHelix2, h2, hW, wr, wg, wb, alpha * 0.58f);
+                    addBillboardSegment(vc, mat, cam, prevHelix2, h2, hW, wr, wg, wb, alpha * 0.60f);
                 }
 
-                // 4. Crisp golden Evil-Dispelling Lightning arc jumping across the wake during Mach boost!
-                if (cur.mach && idx >= 4 && idx % 6 == 0 && alpha > 0.2f) {
+                // 5. Crisp golden lightning sparks snapping across the Mach 5 wake!
+                if (cur.mach && idx >= 4 && idx % 6 == 0 && alpha > 0.22f) {
                     long seed = (long) (time / 2.5f) * 61L + idx * 23L + playerId;
-                    renderMiniLightning(vc, mat, cam, cur.leftTip, cur.rightTip, 0.045f * frac, 4, seed,
-                            gr, gg, gb, alpha * 0.65f);
+                    renderMiniLightning(vc, mat, cam, cur.leftTip, cur.rightTip, 0.048f * frac, 4, seed,
+                            gr, gg, gb, alpha * 0.68f);
                 }
             }
 
@@ -292,41 +300,41 @@ public final class WindThunderWingsRenderer {
         else right = right.normalize();
         Vec3d up = right.crossProduct(look).normalize();
 
-        int count = mach ? 10 : 5;
-        float speedAlpha = mach ? 0.38f : 0.22f;
+        int count = mach ? 12 : 6;
+        float speedAlpha = mach ? 0.44f : 0.24f;
         Random rng = new Random((long) (time / 1.5f) * 97L + player.getId());
 
         for (int i = 0; i < count; i++) {
             double ang = (Math.PI * 2.0 * i) / count + rng.nextDouble() * 0.35;
-            double radial = 2.75 + rng.nextDouble() * 1.45;
+            double radial = 2.75 + rng.nextDouble() * 1.45; // Far edges only — center 80% 100% clear!
             double zFront = 2.4 + rng.nextDouble() * 4.5;
-            double len = 1.6 + rng.nextDouble() * 1.8;
+            double len = (mach ? 2.2 : 1.4) + rng.nextDouble() * 1.8;
 
             Vec3d offset = right.multiply(Math.cos(ang) * radial).add(up.multiply(Math.sin(ang) * radial * 0.72));
             Vec3d a = cam.add(look.multiply(zFront)).add(offset);
             Vec3d b = a.subtract(look.multiply(len));
 
             boolean gold = mach && (i % 3 == 0);
-            addBillboardSegment(vc, mat, cam, a, b, 0.022f,
-                    gold ? 1.0f : 0.48f, gold ? 0.86f : 0.95f, gold ? 0.24f : 0.96f, speedAlpha);
+            addBillboardSegment(vc, mat, cam, a, b, 0.025f,
+                    gold ? 1.0f : 0.16f, gold ? 0.86f : 0.96f, gold ? 0.22f : 0.90f, speedAlpha);
         }
     }
 
     /**
-     * Crisp, Hollow 3D Sonic Boom Ring (silver-azure wind shockwave + golden lightning outer sparks).
+     * Vibrant Hollow Cyan-Green & Gold Expanding 3D Sonic Boom Ring (like 林凡Gg's Mach 5 shockwave!).
      */
     public static void renderSonicBoomRing(VertexConsumer vc, Matrix4f mat, Vec3d cam,
                                            Vec3d center, Vec3d flightDirRaw, float maxRadius,
                                            float progress, float r, float g, float b) {
         Vec3d fwd = flightDirRaw.lengthSquared() > 1e-4 ? flightDirRaw.normalize() : new Vec3d(0, 0, 1);
-        float expand = (float) Math.pow(progress, 0.46);
-        float rad = MathHelper.lerp(expand, 1.3f, maxRadius);
-        float alpha = MathHelper.clamp((1.0f - progress) * 1.25f, 0.0f, 0.80f);
-        float band = Math.max(0.16f, maxRadius * 0.08f * (1.0f - progress * 0.45f));
+        float expand = (float) Math.pow(progress, 0.45);
+        float rad = MathHelper.lerp(expand, 1.35f, maxRadius);
+        float alpha = MathHelper.clamp((1.0f - progress) * 1.30f, 0.0f, 0.84f);
+        float band = Math.max(0.18f, maxRadius * 0.085f * (1.0f - progress * 0.42f));
 
-        renderOrientedRing(vc, mat, center, fwd, rad, band, 40, r, g, b, alpha * 0.76f);
-        renderOrientedRing(vc, mat, center.add(fwd.multiply(0.10)), fwd, rad * 0.95f, band * 0.42f, 40,
-                0.98f, 1.0f, 1.0f, alpha * 0.88f);
+        renderOrientedRing(vc, mat, center, fwd, rad, band, 42, r, g, b, alpha * 0.82f);
+        renderOrientedRing(vc, mat, center.add(fwd.multiply(0.10)), fwd, rad * 0.95f, band * 0.42f, 42,
+                0.98f, 1.0f, 1.0f, alpha * 0.92f);
 
         Vec3d right = fwd.crossProduct(new Vec3d(0, 1, 0));
         if (right.lengthSquared() < 0.001) right = new Vec3d(1, 0, 0);
@@ -334,8 +342,8 @@ public final class WindThunderWingsRenderer {
         Vec3d up = right.crossProduct(fwd).normalize();
 
         int segs = 28;
-        float coneLen = Math.min(3.0f, maxRadius * 0.40f) * (1.0f - progress * 0.4f);
-        float backR = rad * 1.22f;
+        float coneLen = Math.min(3.2f, maxRadius * 0.40f) * (1.0f - progress * 0.4f);
+        float backR = rad * 1.24f;
         for (int i = 0; i < segs; i++) {
             double a0 = (Math.PI * 2.0 * i) / segs;
             double a1 = (Math.PI * 2.0 * (i + 1)) / segs;
@@ -348,7 +356,7 @@ public final class WindThunderWingsRenderer {
             Vec3d b0 = center.subtract(fwd.multiply(coneLen)).add(dir0.multiply(backR));
 
             addDoubleSidedQuad(vc, mat, f0, f1, b1, b0,
-                    0.96f, 1.0f, 1.0f, alpha * 0.22f,
+                    0.96f, 1.0f, 1.0f, alpha * 0.24f,
                     r, g, b, 0.0f);
         }
 
@@ -358,9 +366,9 @@ public final class WindThunderWingsRenderer {
                 double a = (Math.PI * 2.0 * k) / 6.0;
                 Vec3d radial = right.multiply(Math.cos(a)).add(up.multiply(Math.sin(a)));
                 Vec3d p0 = center.add(radial.multiply(rad * 0.92));
-                Vec3d p1 = center.add(radial.multiply(rad * 1.32)).subtract(fwd.multiply(coneLen * 0.35));
-                renderMiniLightning(vc, mat, cam, p0, p1, 0.065f * alpha, 4, seed + k * 23L,
-                        1.0f, 0.86f, 0.24f, alpha * 0.78f);
+                Vec3d p1 = center.add(radial.multiply(rad * 1.34)).subtract(fwd.multiply(coneLen * 0.35));
+                renderMiniLightning(vc, mat, cam, p0, p1, 0.068f * alpha, 4, seed + k * 23L,
+                        k % 2 == 0 ? 1.0f : 0.14f, k % 2 == 0 ? 0.86f : 0.96f, k % 2 == 0 ? 0.22f : 0.90f, alpha * 0.82f);
             }
         }
     }
