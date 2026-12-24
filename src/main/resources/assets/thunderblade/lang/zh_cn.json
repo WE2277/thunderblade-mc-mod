@@ -1,7 +1,8 @@
 {
-  "item.thunderblade.thunder_sword": "⚡ 雷霆裁决之剑",
-  "tooltip.thunderblade.thunder_sword.passive": "【被动】持剑环绕电弧光环 · 普攻必落天雷",
-  "tooltip.thunderblade.thunder_sword.skill1": "【右键】雷霆裂地斩 · 发射音爆雷束并轰碎方块",
-  "tooltip.thunderblade.thunder_sword.skill2": "【潜行+右键】天罚雷域 · 召唤两波八重天雷法阵",
-  "message.thunderblade.cataclysm": "⚡ 天罚雷域 · 降临！ ⚡"
+  "item.thunderblade.thunder_sword": "⚡ 雷霆裁决之剑 · 觉醒",
+  "tooltip.thunderblade.thunder_sword.passive": "【被动】脚下雷阵 + 跳动电弧 · 普攻月牙剑气 + 连锁闪电",
+  "tooltip.thunderblade.thunder_sword.skill1": "【右键】雷龙裂空斩 · 巨型月牙雷气撕裂大地 + 飞石分叉雷弧",
+  "tooltip.thunderblade.thunder_sword.skill2": "【潜行+右键】万雷灭世 · 召雷暴天象 + 六芒星阵 + 30道天雷通天柱",
+  "message.thunderblade.cleave": "⚡ 雷龙裂空斩！",
+  "message.thunderblade.cataclysm": "🌩️ 终极奥义 · 万雷灭世 · 降临！ 🌩️"
 }

@@ -1,7 +1,8 @@
 {
-  "item.thunderblade.thunder_sword": "⚡ Thunderblade of Judgment",
-  "tooltip.thunderblade.thunder_sword.passive": "[Passive] Electric Aura & Lightning Strikes on Hit",
-  "tooltip.thunderblade.thunder_sword.skill1": "[Right-Click] Thunder Cleave - Sonic Lightning Beam & Blast",
-  "tooltip.thunderblade.thunder_sword.skill2": "[Sneak + Right-Click] Skyfall Cataclysm - 8-Fold Lightning Storm",
-  "message.thunderblade.cataclysm": "⚡ SKYFALL CATACLYSM UNLEASHED! ⚡"
+  "item.thunderblade.thunder_sword": "⚡ Awakened Thunderblade",
+  "tooltip.thunderblade.thunder_sword.passive": "[Passive] Rune Aura & Arcing Sparks | Melee Crescent + Chain Lightning",
+  "tooltip.thunderblade.thunder_sword.skill1": "[Right-Click] Thunder Dragon Cleave - Flying Crescent Wave & Jagged Lightning",
+  "tooltip.thunderblade.thunder_sword.skill2": "[Sneak + Right-Click] Celestial Cataclysm - Thunderstorm, Hexagram & 30 Bolts",
+  "message.thunderblade.cleave": "⚡ THUNDER DRAGON CLEAVE!",
+  "message.thunderblade.cataclysm": "🌩️ ULTIMATE: CELESTIAL THUNDER CATACLYSM! 🌩️"
 }
