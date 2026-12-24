@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "thunderblade",
+  "version": "${version}",
+  "name": "雷霆裁决之剑 (Thunderblade)",
+  "description": "一把拥有毁天灭地双雷电技能、炫酷粒子法阵与真实方块破坏特效的传说雷剑。",
+  "authors": [
+    "WE2277 & Antigravity"
+  ],
+  "license": "MIT",
+  "icon": "assets/thunderblade/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.antigravity.thunderblade.ThunderbladeMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
