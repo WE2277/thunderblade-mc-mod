@@ -1,6 +1,228 @@
 {
-  "parent": "minecraft:item/handheld",
+  "credit": "Custom 3D Volumetric Thunderblade Model",
+  "texture_size": [64, 64],
   "textures": {
-    "layer0": "thunderblade:item/thunder_sword"
+    "0": "thunderblade:item/thunder_sword_3d",
+    "particle": "thunderblade:item/thunder_sword"
+  },
+  "elements": [
+    {
+      "name": "pommel_gem",
+      "from": [7.2, 0.2, 7.2],
+      "to": [8.8, 1.8, 8.8],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "east": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "south": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "west": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "pommel_ring",
+      "from": [6.9, 1.4, 6.9],
+      "to": [9.1, 2.3, 9.1],
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down": {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "grip",
+      "from": [7.35, 2.3, 7.35],
+      "to": [8.65, 6.8, 8.65],
+      "faces": {
+        "north": {"uv": [12, 0, 16, 4], "texture": "#0"},
+        "east": {"uv": [12, 0, 16, 4], "texture": "#0"},
+        "south": {"uv": [12, 0, 16, 4], "texture": "#0"},
+        "west": {"uv": [12, 0, 16, 4], "texture": "#0"},
+        "up": {"uv": [12, 0, 16, 4], "texture": "#0"},
+        "down": {"uv": [12, 0, 16, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "guard_center",
+      "from": [6.4, 6.6, 6.8],
+      "to": [9.6, 8.5, 9.2],
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down": {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "guard_core_crystal",
+      "from": [7.1, 6.9, 6.5],
+      "to": [8.9, 8.3, 9.5],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "east": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "south": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "west": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "guard_wing_left",
+      "from": [2.8, 7.2, 7.25],
+      "to": [6.5, 8.4, 8.75],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [6.5, 7.8, 8]},
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down": {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "guard_wing_right",
+      "from": [9.5, 7.2, 7.25],
+      "to": [13.2, 8.4, 8.75],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [9.5, 7.8, 8]},
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down": {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "blade_core_spine",
+      "from": [7.55, 8.4, 7.45],
+      "to": [8.45, 27.5, 8.55],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "east": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "south": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "west": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "blade_lower_body",
+      "from": [6.5, 8.5, 7.65],
+      "to": [9.5, 19.0, 8.35],
+      "faces": {
+        "north": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "east": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "south": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "west": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "blade_upper_body",
+      "from": [6.9, 19.0, 7.7],
+      "to": [9.1, 25.5, 8.3],
+      "faces": {
+        "north": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "east": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "south": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "west": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "up": {"uv": [4, 0, 8, 4], "texture": "#0"},
+        "down": {"uv": [4, 0, 8, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "blade_tip",
+      "from": [7.35, 25.5, 7.75],
+      "to": [8.65, 29.2, 8.25],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "east": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "south": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "west": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#0"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#0"}
+      }
+    },
+    {
+      "name": "lightning_fin_left",
+      "from": [5.4, 11.5, 7.8],
+      "to": [6.8, 17.5, 8.2],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [6.6, 14.5, 8]},
+      "faces": {
+        "north": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "east": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "south": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "west": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "up": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "down": {"uv": [0, 4, 4, 8], "texture": "#0"}
+      }
+    },
+    {
+      "name": "lightning_fin_right",
+      "from": [9.2, 16.5, 7.8],
+      "to": [10.6, 22.5, 8.2],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [9.4, 19.5, 8]},
+      "faces": {
+        "north": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "east": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "south": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "west": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "up": {"uv": [0, 4, 4, 8], "texture": "#0"},
+        "down": {"uv": [0, 4, 4, 8], "texture": "#0"}
+      }
+    },
+    {
+      "name": "floating_rune_crystal",
+      "from": [7.4, 29.8, 7.4],
+      "to": [8.6, 31.0, 8.6],
+      "rotation": {"angle": 45, "axis": "z", "origin": [8, 30.4, 8]},
+      "faces": {
+        "north": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "east": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "south": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "west": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "up": {"uv": [8, 0, 12, 4], "texture": "#0"},
+        "down": {"uv": [8, 0, 12, 4], "texture": "#0"}
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 0],
+      "translation": [0, 3.0, 1.0],
+      "scale": [0.95, 1.15, 0.95]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, 0],
+      "translation": [0, 3.0, 1.0],
+      "scale": [0.95, 1.15, 0.95]
+    },
+    "firstperson_righthand": {
+      "rotation": [-8, -85, 8],
+      "translation": [1.8, 2.2, 0.5],
+      "scale": [0.68, 0.78, 0.68]
+    },
+    "firstperson_lefthand": {
+      "rotation": [-8, 85, -8],
+      "translation": [1.8, 2.2, 0.5],
+      "scale": [0.68, 0.78, 0.68]
+    },
+    "gui": {
+      "rotation": [0, 0, -45],
+      "translation": [-2.8, -2.8, 0],
+      "scale": [0.58, 0.58, 0.58]
+    },
+    "ground": {
+      "translation": [0, 2.5, 0],
+      "scale": [0.55, 0.55, 0.55]
+    }
   }
 }

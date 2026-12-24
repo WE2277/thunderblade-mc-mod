@@ -1,8 +1,10 @@
 {
-  "item.thunderblade.thunder_sword": "⚡ Awakened Thunderblade",
-  "tooltip.thunderblade.thunder_sword.passive": "[Passive] Rune Aura & Arcing Sparks | Melee Crescent + Chain Lightning",
-  "tooltip.thunderblade.thunder_sword.skill1": "[Right-Click] Thunder Dragon Cleave - Flying Crescent Wave & Jagged Lightning",
-  "tooltip.thunderblade.thunder_sword.skill2": "[Sneak + Right-Click] Celestial Cataclysm - Thunderstorm, Hexagram & 30 Bolts",
-  "message.thunderblade.cleave": "⚡ THUNDER DRAGON CLEAVE!",
-  "message.thunderblade.cataclysm": "🌩️ ULTIMATE: CELESTIAL THUNDER CATACLYSM! 🌩️"
+  "item.thunderblade.thunder_sword": "⚡ Musou no Raijin - Thunderblade",
+  "tooltip.thunderblade.thunder_sword.passive": "[Passive] 3D Electric Aura | Melee 3D Crescent + Chain Lightning",
+  "tooltip.thunderblade.thunder_sword.skill1": "[Right-Click] Flashstep Thunderclap - Blink Dash & Delayed Blast",
+  "tooltip.thunderblade.thunder_sword.skill2": "[Air Right-Click] Cataclysmic Slam - 18-Block Thunder Canyon",
+  "tooltip.thunderblade.thunder_sword.skill3": "[Sneak + Right-Click] Sky-Splitting Judgment - Rift, Slash & Orbital Pillar",
+  "message.thunderblade.flashstep": "⚡ FLASHSTEP THUNDERCLAP!",
+  "message.thunderblade.slam": "💥 CATACLYSMIC SUNDERING SLAM!",
+  "message.thunderblade.cataclysm": "🌌 ULTIMATE: MUSOU NO RAIJIN — SKY-SPLITTING JUDGMENT! 🌌"
 }

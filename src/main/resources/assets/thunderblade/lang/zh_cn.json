@@ -1,8 +1,10 @@
 {
-  "item.thunderblade.thunder_sword": "⚡ 雷霆裁决之剑 · 觉醒",
-  "tooltip.thunderblade.thunder_sword.passive": "【被动】脚下雷阵 + 跳动电弧 · 普攻月牙剑气 + 连锁闪电",
-  "tooltip.thunderblade.thunder_sword.skill1": "【右键】雷龙裂空斩 · 巨型月牙雷气撕裂大地 + 飞石分叉雷弧",
-  "tooltip.thunderblade.thunder_sword.skill2": "【潜行+右键】万雷灭世 · 召雷暴天象 + 六芒星阵 + 30道天雷通天柱",
-  "message.thunderblade.cleave": "⚡ 雷龙裂空斩！",
-  "message.thunderblade.cataclysm": "🌩️ 终极奥义 · 万雷灭世 · 降临！ 🌩️"
+  "item.thunderblade.thunder_sword": "⚡ 无想天雷 · 雷霆裁决之剑",
+  "tooltip.thunderblade.thunder_sword.passive": "【被动】3D 立体电弧环绕 · 普攻 3D 月牙斩 + 连锁闪电",
+  "tooltip.thunderblade.thunder_sword.skill1": "【右键】霹雳一闪 · 瞬步雷光穿刺 + 延迟居合爆破",
+  "tooltip.thunderblade.thunder_sword.skill2": "【空中右键】惊蛰裂地斩 · 砸地犁出 18 格雷霆裂谷 + 飞石光柱",
+  "tooltip.thunderblade.thunder_sword.skill3": "【潜行+右键】无想天罚 · 撕裂天幕 + 六芒星阵 + 断空巨刃 + 通天雷柱",
+  "message.thunderblade.flashstep": "⚡ 雷之呼吸 · 霹雳一闪！",
+  "message.thunderblade.slam": "💥 惊蛰破岳 · 雷霆裂地斩！",
+  "message.thunderblade.cataclysm": "🌌 终极奥义 · 无想天罚 · 断空雷狱！ 🌌"
 }

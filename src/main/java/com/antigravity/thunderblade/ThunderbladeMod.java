@@ -1,8 +1,10 @@
 package com.antigravity.thunderblade;
 
+import com.antigravity.thunderblade.network.ThunderVfxPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.item.SwordItem;
@@ -24,17 +26,18 @@ public class ThunderbladeMod implements ModInitializer {
             new ThunderSwordItem(
                     ToolMaterials.NETHERITE,
                     new Item.Settings()
-                            .attributeModifiers(SwordItem.createAttributeModifiers(ToolMaterials.NETHERITE, 7, -2.0f))
+                            .attributeModifiers(SwordItem.createAttributeModifiers(ToolMaterials.NETHERITE, 8, -1.9f))
                             .rarity(Rarity.EPIC)
                             .fireproof()
-                            .maxDamage(2048)
+                            .maxDamage(4096)
             )
     );
 
     @Override
     public void onInitialize() {
+        PayloadTypeRegistry.playS2C().register(ThunderVfxPayload.ID, ThunderVfxPayload.CODEC);
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> entries.add(THUNDER_SWORD));
         ServerTickEvents.END_SERVER_TICK.register(ThunderScheduler::tick);
-        LOGGER.info("Thunderblade mod initialized! Ready to unleash lightning.");
+        LOGGER.info("Thunderblade v3.0 (Musou no Raijin) initialized!");
     }
 }

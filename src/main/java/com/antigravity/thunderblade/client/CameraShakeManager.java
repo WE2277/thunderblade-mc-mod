@@ -1,0 +1,53 @@
+package com.antigravity.thunderblade.client;
+
+import net.minecraft.util.math.MathHelper;
+
+public final class CameraShakeManager {
+    private static float trauma = 0.0f;
+    private static float fovOffset = 0.0f;
+    private static float prevFovOffset = 0.0f;
+    private static float shakeSeed = 0.0f;
+
+    private CameraShakeManager() {}
+
+    public static void addShake(float addTrauma, float addFov) {
+        trauma = MathHelper.clamp(trauma + addTrauma, 0.0f, 1.0f);
+        fovOffset = MathHelper.clamp(fovOffset + addFov, -16.0f, 26.0f);
+    }
+
+    public static void tick() {
+        prevFovOffset = fovOffset;
+        trauma = Math.max(0.0f, trauma - 0.055f);
+        fovOffset *= 0.80f;
+        if (Math.abs(fovOffset) < 0.05f) {
+            fovOffset = 0.0f;
+        }
+        shakeSeed += 1.73f;
+    }
+
+    public static float getShakeStrength() {
+        return trauma * trauma;
+    }
+
+    public static float getRollDegrees(float tickDelta) {
+        float s = getShakeStrength();
+        if (s <= 0.001f) return 0.0f;
+        return (float) Math.sin((shakeSeed + tickDelta * 1.73f) * 3.9) * s * 6.5f;
+    }
+
+    public static float getOffsetX(float tickDelta) {
+        float s = getShakeStrength();
+        if (s <= 0.001f) return 0.0f;
+        return (float) Math.cos((shakeSeed + tickDelta * 1.73f) * 5.3) * s * 0.14f;
+    }
+
+    public static float getOffsetY(float tickDelta) {
+        float s = getShakeStrength();
+        if (s <= 0.001f) return 0.0f;
+        return (float) Math.sin((shakeSeed + tickDelta * 1.73f) * 6.7) * s * 0.14f;
+    }
+
+    public static double getFovOffset(float tickDelta) {
+        return MathHelper.lerp(tickDelta, prevFovOffset, fovOffset);
+    }
+}

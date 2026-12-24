@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "thunderblade",
   "version": "${version}",
-  "name": "雷霆裁决之剑 (Thunderblade)",
-  "description": "一把拥有毁天灭地双雷电技能、炫酷粒子法阵与真实方块破坏特效的传说雷剑。",
+  "name": "雷霆裁决之剑 · 无想天雷 (Thunderblade v3)",
+  "description": "GPU 3D 发光雷电网格、霹雳一闪瞬步居合斩、惊蛰裂地飞石、无想天罚空间裂隙与镜头震动！",
   "authors": [
     "WE2277 & Antigravity"
   ],
@@ -13,8 +13,14 @@
   "entrypoints": {
     "main": [
       "com.antigravity.thunderblade.ThunderbladeMod"
+    ],
+    "client": [
+      "com.antigravity.thunderblade.client.ThunderbladeClient"
     ]
   },
+  "mixins": [
+    "thunderblade.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.1",
